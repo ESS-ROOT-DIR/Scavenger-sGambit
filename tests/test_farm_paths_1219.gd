@@ -3,7 +3,7 @@ extends SceneTree
 ## screen behind furnace and house, driveway splitting
 ## off up to the mailbox, stone path straight to the
 ## tiki hut, dirt path breaking off curved to the dock.
-const Paths := preload("res://addons/farm_paths/farm_paths.gd")
+const Paths := preload("res://game/farm_path_routes.gd")
 const Layout := preload("res://game/farm_layout.gd")
 const Stations := preload(
 	"res://addons/cooking_stations/cooking_stations.gd")

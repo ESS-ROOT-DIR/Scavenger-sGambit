@@ -6,7 +6,7 @@ extends SceneTree
 ## second area brings a dirt path to it and
 ## on to the other fenced area. Both are
 ## removed from new saves / new games.
-const Paths := preload("res://addons/farm_paths/farm_paths.gd")
+const Paths := preload("res://game/farm_path_routes.gd")
 const Layout := preload("res://game/farm_layout.gd")
 const Stations := preload(
 	"res://addons/cooking_stations/cooking_stations.gd")

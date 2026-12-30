@@ -184,7 +184,7 @@ const InputCompliance := preload("res://game/input_compliance.gd")
 const CookingStations := preload(
 	"res://addons/cooking_stations/cooking_stations.gd")
 const FarmPaths := preload(
-	"res://addons/farm_paths/farm_paths.gd")
+	"res://game/farm_path_routes.gd")
 const FarmStatus := preload("res://game/farm_status.gd")
 const FarmStatusPanel := preload(
 	"res://addons/farm_status_panel/farm_status_panel.gd")

@@ -119,13 +119,14 @@ func _init() -> void:
 	shard_icon.name = "SoulShardIcon"
 	shard_icon.texture = load("res://assets/icons/soul_shard.png")
 	shard_icon.custom_minimum_size = Vector2(40, 40)
-	var nodes: Dictionary = HudToolkit.build(layer,
+	var kit = HudToolkit.new()
+	var nodes: Dictionary = kit.build(layer,
 		Control.new(), Control.new(), shard_icon)
-	var pp: PanelContainer = nodes["premium_panel"]
-	var sp: PanelContainer = nodes["shard_panel"]
+	var pp: PanelContainer = nodes["wallet_a_panel"]
+	var sp: PanelContainer = nodes["wallet_b_panel"]
 	check("premium and shards own separated panels",
-		pp != sp and pp.get_parent() == nodes["gem_box"]
-		and sp.get_parent() == nodes["gem_box"]
+		pp != sp and pp.get_parent() == nodes["wallet_box"]
+		and sp.get_parent() == nodes["wallet_box"]
 		and pp.get_index() < sp.get_index())
 	var pstyle := pp.get_theme_stylebox("panel") as StyleBoxFlat
 	var sstyle := sp.get_theme_stylebox("panel") as StyleBoxFlat
@@ -136,7 +137,7 @@ func _init() -> void:
 		and sstyle.corner_radius_top_left >= 12)
 	check("shard icon and count inside shard panel",
 		shard_icon.get_parent().get_parent() == sp
-		and nodes["shard_hud"].get_parent().get_parent() == sp
-		and nodes["gem_hud"].get_parent().get_parent() == pp)
+		and nodes["currency_b_hud"].get_parent().get_parent() == sp
+		and nodes["currency_a_hud"].get_parent().get_parent() == pp)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

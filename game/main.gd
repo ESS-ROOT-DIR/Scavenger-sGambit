@@ -576,8 +576,23 @@ func _make_scoreboard_toolkit() -> RefCounted:
 	board.icon_path_template = \
 		"res://assets/icons/portrait_%s.png"
 	return board
-## Nemesis Act 5 contract (arena identity, terrain profiles,
-## one-claim premium) lives in the toolkit addon, not here.
+## HUD kit instance (round167): portrait template,
+## default title and the hard-blue shield color are
+## caller config, shipped values exact.
+var _hud_toolkit := _make_hud_toolkit()
+
+func _make_hud_toolkit() -> RefCounted:
+	var hud = HudToolkit.new()
+	hud.portrait_path_template = \
+		"res://assets/icons/portrait_%s.png"
+	hud.default_title = "Atlas"
+	hud.shield_color = Color(0.08, 0.66, 1.0, 0.84)
+	return hud
+
+## Nemesis Act 5 contract (arena identity, one-claim
+## premium) lives in the toolkit addon; terrain table
+## and ally/reward rules are game data in
+## NemesisAct5, injected as resolvers (round167).
 var _nemesis_toolkit := NemesisToolkit.new()
 var _aim := AimDevice.new()
 var _equipped: Resource
@@ -1155,9 +1170,10 @@ func _ready() -> void:
 	shard_icon.stretch_mode = \
 		TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	shard_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_nodes = HudToolkit.build(layer,
+	_hud_nodes = _hud_toolkit.build(layer,
 		preload("res://game/gem_icon.gd").new(), _minimap,
 		shard_icon)
+	_adapt_hud_nodes()
 	_hud = _hud_nodes["hud"]
 	# Dedicated toast line, centered top clear of the unit
 	# frame: lore, drops, and craft feedback render here.
@@ -2991,11 +3007,11 @@ func _setup_step(new_act: int) -> bool:
 			_build_seed = act_seed
 			_terrain = Heightmap.new(act_seed, MAP_SIZE,
 				str(info["scaffold_biome"]))
-			# Chaos profile per act lives in the nemesis toolkit
+			# Chaos profile per act lives in the NemesisAct5
 			# table: five rows for five acts. The arena row was
 			# missing, so build_act(4) indexed past the table
 			# and crashed Act 5.
-			var profile: Array = NemesisToolkit.terrain_profile(act)
+			var profile: Array = NemesisAct5.terrain_profile(act)
 			_terrain.set_shaping(profile[0], profile[1], 4)
 			var steep: float = profile[5]
 			_terrain.set_features(profile[2], profile[3],
@@ -5961,20 +5977,25 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		if bv and (not rival.alive or rival.health_node.shield <= 0.0 or TeamSynergy.atlas_friend_bubble_cap(str(_meta.rival_state.get(rival.rival_name, {}).get("disposition", ""))) <= 0.0):
 			bv.queue_free()
 	var remain := maxi(0, int((EndlessMode.DAY_SECONDS if _endless else RunConfig.act_length(act)) - elapsed))
-	var applied_portrait := HudToolkit.update(_hud_nodes, {
+	var bubble_now: float = \
+		_player_health.bubble_total() \
+		if _player_health else 0.0
+	var applied_portrait: String = _hud_toolkit.update(_hud_nodes, {
 		"health": _health, "max_health": _max_health,
-		"bubble": _player_health.bubble_total() if _player_health else 0.0,
+		"bubble": bubble_now,
 		"started": _started, "revealed": _revealed,
-		"run_over": _run_over, "farm_mode": _farm_mode,
+		"run_over": _run_over, "hub_mode": _farm_mode,
 		"class_title": str(CLASSES[_class_id]["title"]),
 		"class_id": _class_id,
 		"portrait_class": str(get_meta("portrait_class", "")),
 		"level": _level, "xp": _xp,
 		"xp_per_level": _player_xp_per_level(),
 		"dash_frac": 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0),
-		"gems": _meta.gems, "shards": _shards(),
+		"currency_a": _meta.gems,
+		"currency_b": _shards(),
 		"buffs": _buff_chips(),
 		"hud_text": ("Endless Day %d  %d:%02d" % [_endless_day, remain / 60, remain % 60]) if _endless else "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]})
+	_fix_shield_overlay(bubble_now)
 	_sync_toast()
 	if applied_portrait != "":
 		set_meta("portrait_class", applied_portrait)
@@ -6413,7 +6434,7 @@ func _process(delta: float) -> void:
 		# still hides the build from the player exactly as
 		# before; HUD/minimap/player gates below are unchanged.
 		_world.visible = _started
-	HudToolkit.set_live(_hud_nodes, _hotbar, _touch, _minimap,
+	_hud_toolkit.set_live(_hud_nodes, _hotbar, _touch, _minimap,
 		_pause_btn, live, _farm_mode, want_paused,
 		_pause_toolkit.settings_open(),
 		_bindings_ui != null and _bindings_ui.visible)
@@ -10475,7 +10496,10 @@ func _face_nemesis() -> void:
 		names.append(str(entry["name"]))
 	var identity := _nemesis_identity()
 	var plan: Dictionary = _nemesis_toolkit.begin_arena(
-		names, _meta.rival_state)
+		names, _meta.rival_state,
+		func(rival_state: Dictionary) -> Dictionary:
+			return NemesisAct5.ally_for(
+				{"rivals": rival_state}))
 	if bool(identity.get("mirror", false)):
 		# Mirror body: worst-enemy archetype if fielded,
 		# else repurpose slot 0; farm skin either way.
@@ -10491,7 +10515,7 @@ func _face_nemesis() -> void:
 		return
 	_panel.visible = false
 	_panel_id = ""
-	act = NemesisToolkit.ACT5_INDEX
+	act = NemesisAct5.ACT5_INDEX
 	build_act(act)
 	# Arena bonus, not total scaling (round one
 	# hundred forty-seven): build_act already put
@@ -10802,7 +10826,12 @@ func _on_rival_died(rival: Node3D) -> void:
 		# now, before any choice, so death/restart/repeat clicks
 		# can never re-offer this week's premium.
 		var reward: Dictionary = _nemesis_toolkit.begin_reward(
-			_meta.week_key_now(), _meta.nemesis_reward_week)
+			_meta.week_key_now(), _meta.nemesis_reward_week,
+			func(week: String,
+					rewarded: String) -> Dictionary:
+				return NemesisAct5.resolve_kill({
+					"season_week": week,
+					"nemesis_reward_week": rewarded}))
 		if bool(reward.get("ok", false)):
 			_meta.nemesis_reward_week = str(reward.get("reward_week", ""))
 			_meta.save_meta()
@@ -13476,10 +13505,76 @@ func _beep(freq: float, seconds: float) -> void:
 	if is_inside_tree():
 		beep.play()
 
+## HUD caller adapter (round167): the catalog kit
+## names wallets currency_a/b and paints the shield
+## overlay inset (y68, 28 tall, soft alpha). Shipped
+## names and the round147/150 full-height hard-blue
+## overlay stand: alias the node dict, rename the
+## nodes, restore border/shadow/gloss, and keep the
+## HP gloss under the shield with numbers on top.
+func _adapt_hud_nodes() -> void:
+	_hud_nodes["gem_box"] = _hud_nodes["wallet_box"]
+	_hud_nodes["gem_hud"] = _hud_nodes["currency_a_hud"]
+	_hud_nodes["premium_panel"] = \
+		_hud_nodes["wallet_a_panel"]
+	_hud_nodes["shard_panel"] = \
+		_hud_nodes["wallet_b_panel"]
+	_hud_nodes["shard_icon"] = \
+		_hud_nodes["currency_b_icon"]
+	_hud_nodes["shard_hud"] = _hud_nodes["currency_b_hud"]
+	_hud_nodes["gem_hud"].name = "gem_hud"
+	_hud_nodes["shard_hud"].name = "shard_hud"
+	_hud_nodes["premium_panel"].name = "premium_panel"
+	_hud_nodes["shard_panel"].name = "shard_panel"
+	var overlay: Panel = _hud_nodes["shield_overlay"]
+	var style := overlay.get_theme_stylebox("panel") \
+		as StyleBoxFlat
+	if style:
+		style.border_color = Color(0.82, 0.99, 1.0, 1.0)
+		style.set_border_width_all(3)
+		style.set_corner_radius_all(6)
+		style.shadow_color = Color(0.10, 0.75, 1.0, 0.80)
+		style.shadow_size = 6
+	var gloss: ColorRect = _hud_nodes["shield_gloss"]
+	gloss.color = Color(1, 1, 1, 0.18)
+	var unit_root: Control = _hud_nodes["unit_root"]
+	var hp_gloss: Node = unit_root.get_node_or_null(
+		"hp_gloss")
+	if hp_gloss and hp_gloss.get_index() \
+			> overlay.get_index():
+		unit_root.move_child(hp_gloss,
+			overlay.get_index())
+	_fix_shield_overlay(0.0)
+
+## Catalog update repaints the overlay inset every
+## call; restore shipped geometry after it: full HP
+## bar height (y66, 32 tall), right edge x462, hard
+## alpha, gloss 7 tall. Width math stays catalog.
+func _fix_shield_overlay(bubble: float) -> void:
+	var overlay: Panel = _hud_nodes.get(
+		"shield_overlay")
+	if overlay == null:
+		return
+	var shield_w := overlay.size.x
+	overlay.size = Vector2(shield_w, 32)
+	overlay.position = Vector2(462.0 - shield_w, 66)
+	var style := overlay.get_theme_stylebox("panel") \
+		as StyleBoxFlat
+	if style:
+		style.bg_color = Color(0.08, 0.66, 1.0,
+			0.94 if bubble > _max_health else 0.84)
+	var gloss: ColorRect = _hud_nodes.get(
+		"shield_gloss")
+	if gloss:
+		gloss.size = Vector2(
+			maxf(shield_w - 4.0, 0.0), 7)
+		gloss.position = Vector2(
+			462.0 - shield_w + 2.0, 70)
+
 ## Weapon hotbar construction/wiring lives in the HUD
 ## toolkit addon; hooks apply consumable/slot outcomes here.
 func _build_hotbar(layer: CanvasLayer) -> void:
-	_hotbar = HudToolkit.build_hotbar(layer, _touch, _bag,
+	_hotbar = _hud_toolkit.build_hotbar(layer, _touch, _bag,
 		_player,
 		func(id: String) -> void:
 			if id == "cooked_meat":
@@ -13498,7 +13593,7 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 func _refresh_hotbar() -> void:
 	if _hotbar and _meta:
 		_hotbar.brought_meal_count = _meta.brought_meals.size()
-	HudToolkit.refresh_hotbar(_hotbar)
+	_hud_toolkit.refresh_hotbar(_hotbar)
 
 ## Brought meal auto-eats when no food buff (07:13);
 ## uneaten survives death because it lives in meta.

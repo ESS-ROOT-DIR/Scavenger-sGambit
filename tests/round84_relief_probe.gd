@@ -4,8 +4,8 @@ extends SceneTree
 ## share, vy flips/RMS on walk lines, walkable gate.
 const Heightmap := preload(
 	"res://addons/heightmap/heightmap.gd")
-const NemesisToolkit := preload(
-	"res://addons/nemesis_toolkit/nemesis_toolkit.gd")
+const NemesisAct5 := preload(
+	"res://game/nemesis_act5.gd")
 func stats(act: int, profile: Array) -> String:
 	var biome: String = ["meadow", "forest",
 		"desert", "snow", "meadow"][act]
@@ -62,7 +62,7 @@ func stats(act: int, profile: Array) -> String:
 func _init() -> void:
 	await process_frame
 	for act in 5:
-		var p: Array = NemesisToolkit.terrain_profile(act)
+		var p: Array = NemesisAct5.terrain_profile(act)
 		print("ACT ", act + 1, " cur ", p, " ",
 			stats(act, p))
 		var a: Array = p.duplicate()

@@ -6,7 +6,7 @@ extends SceneTree
 ## building is our shop not a furnace, and every shop
 ## thing packaged behind one unlock toggle, toggled
 ## off until he confirms the look.
-const Paths := preload("res://addons/farm_paths/farm_paths.gd")
+const Paths := preload("res://game/farm_path_routes.gd")
 const Layout := preload("res://game/farm_layout.gd")
 const Stations := preload(
 	"res://addons/cooking_stations/cooking_stations.gd")

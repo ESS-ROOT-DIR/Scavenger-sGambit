@@ -1,38 +1,51 @@
-# HUD toolkit
+# hud_toolkit
 
-Modular HUD/hotbar for Scavenger's Gambit. Caller-applies:
-the game owns match state; this addon owns HUD construction,
-the unit-frame state view, the live visibility gate, and
-hotbar construction/wiring. Data dict in, render out,
-consumable/slot outcomes out as hook calls.
+Modular HUD/hotbar, caller-applies: the game owns match
+state and passes a plain state dict to `update()`; this
+owns HUD construction, the live visibility gate, and
+hotbar construction/wiring. One declared dependency:
+`addons/ui/hotbar.gd` (for `build_hotbar` only).
 
-Install in one line:
+- `build(layer, icon_a, minimap, icon_b)` constructs the
+  status label, two currency wallet panels (icons arrive
+  as nodes, counts painted by `update()`), buff chip row,
+  and the unit frame: ringed portrait, title, HP bar with
+  right-to-left shield overlay, center-out XP segments
+  flanking a level badge. Returns the node dict every
+  other call takes. Null layer returns `{}`; null icons
+  and minimap are simply skipped.
+- `update(nodes, state)` paints health/max_health,
+  bubble (shield), level/xp/xp_per_level, class_id/
+  class_title, currency_a/currency_b, buffs (chip texts),
+  dash_frac, hud_text, and the started/revealed/run_over/
+  hub_mode visibility inputs. Junk values clean to safe
+  numbers; health, level, xp and dash clamp. Returns the
+  portrait class applied this call (`""` if unchanged or
+  no portrait template set) so the caller can cache it.
+- `set_live(nodes, hotbar, touch, minimap, pause_btn,
+  live, hub_mode, want_paused, settings_open,
+  bindings_visible)` is the one visibility gate for HUD,
+  hotbar, touch, minimap, pause and unit frame.
+- `build_hotbar(layer, touch, bag, player, on_consumable,
+  on_slot_used)` builds the ui hotbar, keeps touch on
+  top, binds bag/player, and wires the hooks that exist
+  as signals. `refresh_hotbar(hotbar)` repaints it.
+- Portrait path template (empty = no portrait load),
+  default title, unit scale, palette, currency colors
+  and buff style are caller vars with shipped defaults.
 
-```gdscript
-const HudToolkit := preload("res://addons/hud_toolkit/hud_toolkit.gd")
-```
+Install: copy the folder (plus `ui`), one preload line.
+Tested by `tests/test_hud_toolkit.gd`.
 
-Use:
+Round 147: hud junk values are inert
+(Variant entry points and caller vars,
+padded/StringName state and node keys land,
+junk colors/title/template shipped, packed
+buffs land, wrong-arity hooks unconnected).
 
-- `HudToolkit.build(layer, gem_icon, minimap, shard_icon)`
-  builds the act label, premium gem and Soul Shard counters,
-  buff chips, unit frame (portrait, HP bar, bubble overlay
-  right-to-left, XP segments flanking the 50px level badge
-  centered on the XP bar), and dash bar. Returns a nodes
-  dict; gem icon, painted Soul Shard icon, and minimap
-  arrive as nodes so the addon never reaches into `game/`.
-- `HudToolkit.update(nodes, state)` paints health, bubble,
-  class title, XP, level, dash fraction, gems, shards,
-  buffs, portrait, and hud text from a plain state dict.
-  Returns the portrait class applied ("" if unchanged) for
-  the caller to cache.
-- `HudToolkit.set_live(nodes, hotbar, touch, minimap,
-  pause_btn, live, farm_mode, want_paused, settings_open,
-  bindings_visible)` is the visibility gate: HUD/hotbar/unit
-  frame only in a live revealed match, hud/touch also farm.
-- `HudToolkit.build_hotbar(layer, touch, bag, player,
-  on_consumable, on_slot_used)` builds `addons/ui/hotbar.gd`,
-  keeps touch on top, binds, and wires hooks.
-  `HudToolkit.refresh_hotbar(hotbar)` refreshes it.
-
-Pin: `tests/test_hud_toolkit.gd`.
+Round 186: hud junk second pass is inert
+(string/container scale, font, and state
+land, exact keys win padded/cased twins,
+wrapped layer, nodes, state, hotbar, and
+hooks and color shapes land, bool is not a
+number, lone string buffs stay junk).

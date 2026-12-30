@@ -862,3 +862,5 @@ tests/test_overnight_round165_1219.gd	pin	180	31	headless pin
 tests/round165_cc_hoe_shot.gd	shot	60	0	eyes
 tests/test_overnight_round166_1219.gd	pin	180	31	headless pin
 tests/round166_pause_board_store_shot.gd	shot	60	0	eyes
+tests/test_overnight_round167_1219.gd	pin	180	30	headless pin
+tests/round167_hud_shot.gd	shot	60	0	eyes

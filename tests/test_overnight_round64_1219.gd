@@ -10,8 +10,8 @@ extends SceneTree
 ## flipping vertical velocity. Smooth ridge/valley,
 ## ridge weights cut, downhill speed discipline.
 const Heightmap := preload("res://addons/heightmap/heightmap.gd")
-const NemesisToolkit := preload(
-	"res://addons/nemesis_toolkit/nemesis_toolkit.gd")
+const NemesisAct5 := preload(
+	"res://game/nemesis_act5.gd")
 const Traversal := preload("res://game/terrain_traversal.gd")
 const Motor := preload(
 	"res://addons/hero_controller/hero_motor_3d.gd")
@@ -25,7 +25,7 @@ func check(name: String, ok: bool,
 func _init() -> void:
 	_run.call_deferred()
 func _terrain(act: int):
-	var profile: Array = NemesisToolkit.terrain_profile(act)
+	var profile: Array = NemesisAct5.terrain_profile(act)
 	var biome: String = ["meadow", "forest", "desert",
 		"snow"][act]
 	var t = Heightmap.new(99991, 120.0, biome)

@@ -1,26 +1,38 @@
-# Farm Paths Toolkit
+# farm_paths
 
-The homestead road and paths (Micheal 2026-12-19): a paved
-road coming in from off screen, running behind the shop
-and behind the house, a dirt driveway splitting off it with
-the mailbox at that corner, a wide stepping-stone path
-(two stones wide, dirt pathing under the stones) running
-straight to the tiki hut cooking yard, and a dirt path
-breaking off that, curved, down to the dock. Round 131
-adds a matching stone-over-dirt branch east to the shop
-door, built only when the caller passes shop_path true
-(the shop unlock toggle).
+Homestead paths from caller anchors: a paved road in
+from off screen behind the house and workshop, a dirt
+driveway to the mailbox, a straight stone path to the
+cooking yard, and a curved dirt branch to the dock.
+Visual only, no collision.
 
-Routes are pure data from caller anchors (hut, forge,
-mailbox, spawn, tiki cauldron, dock landing, shop_path),
-sampled smooth. `clear_of_paths` is the clearance test dressing and
-scatter use so nothing grows in the road. Visual only: no
-collision, no autoload, no reach into game data. The caller
-owns terrain heights through a height callable.
+- Anchors are `{house, workshop, mailbox, spawn, yard,
+  dock}` Vector2s; missing or junk anchors return `{}`.
+- `routes(anchors)` returns id -> {points, width, kind}
+  sampled smooth; `clear_of_paths(p, routes, margin)`
+  keeps dressing and scatter out of the road.
+- `build(parent, anchors, height_fn)` ribbons the
+  routes over terrain and lays two-wide stepping stones.
+- Widths, lift, edge, and road offset are caller vars.
+  Set `material_fn(kind, color, scale)` for textured
+  materials; unwired, plain albedo stands in.
 
-Install: one preload line in the caller.
+Install: copy the folder, one preload line.
+Tested by `tests/test_farm_paths.gd`.
 
-```gdscript
-const FarmPaths := preload(
-	"res://addons/farm_paths/farm_paths.gd")
-```
+Round 113: anchor keys normalize (padded/StringName
+match clean), junk widths/heights read defaults,
+NaN/INF/huge widths, edge and margins cap finite,
+stone/sample counts bounded, junk build stays empty.
+
+Round 145: farm paths junk values are inert
+(Variant entry points and caller vars,
+bool/string is not width/margin, Vector3/int
+anchors and points land, padded route keys
+hit, lone point blocks, wrong-arity hooks
+inert).
+
+Round 184: farm paths junk second pass is
+inert (string/container widths/edge/margin
+land, wrapped anchors/routes/parent/hooks
+land, vector shapes land, junk shipped).

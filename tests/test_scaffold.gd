@@ -2272,7 +2272,7 @@ func _test_hud_toolkit() -> void:
 		and toolkit.PLAYER_XP_SEGMENT_MAX == 143.0)
 	var layer := CanvasLayer.new()
 	root.add_child(layer)
-	var nodes: Dictionary = toolkit.build(layer, Control.new(),
+	var nodes: Dictionary = toolkit.new().build(layer, Control.new(),
 		Control.new())
 	check("hud toolkit builds unit frame",
 		nodes["hp_bar"] != null and nodes["xp_bar"] != null
@@ -2280,8 +2280,8 @@ func _test_hud_toolkit() -> void:
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
 	check("hud render lives in addon",
-		"HudToolkit.build(layer" in main_text
-		and "HudToolkit.build_hotbar(layer" in main_text
+		"_hud_toolkit.build(layer" in main_text
+		and "_hud_toolkit.build_hotbar(layer" in main_text
 		and "unit_frame_root" not in main_text)
 	layer.queue_free()
 
@@ -2381,16 +2381,20 @@ func _test_nemesis_toolkit() -> void:
 	# lookup, one-claim premium, persisted reward week. Full
 	# live pin in tests/test_nemesis_toolkit.gd.
 	var toolkit = load("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
+	var act5 = load("res://game/nemesis_act5.gd")
 	check("nemesis terrain profile act5 exists",
-		toolkit.TERRAIN_PROFILES.size() == 5
-		and toolkit.terrain_profile(4).size() == 6)
+		act5.TERRAIN_PROFILES.size() == 5
+		and act5.terrain_profile(4).size() == 6)
 	var state := {"Iris": {"disposition": "friendly", "friendship": 800},
 		"Mara": {"disposition": "nemesis", "friendship": 0}}
 	check("nemesis body disposition lookup",
 		toolkit.disposition_name(state, "nemesis") == "Mara"
 		and toolkit.body_index(["Iris", "Mara"], "Mara") == 1)
 	var inst = toolkit.new()
-	var reward: Dictionary = inst.begin_reward("season_10", "")
+	var reward: Dictionary = inst.begin_reward("season_10", "",
+		func(week: String, rewarded: String) -> Dictionary:
+			return act5.resolve_kill({"season_week": week,
+				"nemesis_reward_week": rewarded}))
 	check("nemesis premium once week persisted",
 		bool(reward["first"])
 		and str(reward["reward_week"]) == "season_10"
@@ -3357,8 +3361,11 @@ func _test_vex_shop_crops_1219() -> void:
 	var hud_src := FileAccess.get_file_as_string(
 		"res://addons/hud_toolkit/hud_toolkit.gd")
 	check("wallet fancy panels scaffold",
-		"premium_panel" in hud_src and "shard_panel" in hud_src
-		and "_wallet_panel" in hud_src)
+		"wallet_a_panel" in hud_src
+		and "wallet_b_panel" in hud_src
+		and "_wallet_panel" in hud_src
+		and "premium_panel" in main_src
+		and "shard_panel" in main_src)
 	var plot_src := FileAccess.get_file_as_string(
 		"res://game/plot_stage_visuals.gd")
 	check("crop morphology scaffold",

@@ -2,8 +2,8 @@ extends SceneTree
 ## Round fifty-six eyes: characters on a steep Act 3
 ## slope, feet planted, sequence walking cross-slope.
 const Heightmap := preload("res://addons/heightmap/heightmap.gd")
-const NemesisToolkit := preload(
-	"res://addons/nemesis_toolkit/nemesis_toolkit.gd")
+const NemesisAct5 := preload(
+	"res://game/nemesis_act5.gd")
 const Player := preload("res://game/player.gd")
 const Rival := preload("res://game/rival.gd")
 func _shot(path: String) -> void:
@@ -16,7 +16,7 @@ func _init() -> void:
 	_run.call_deferred()
 func _run() -> void:
 	root.size = Vector2i(1600, 900)
-	var profile: Array = NemesisToolkit.terrain_profile(2)
+	var profile: Array = NemesisAct5.terrain_profile(2)
 	var t = Heightmap.new(99991, 120.0, "forest")
 	t.set_shaping(profile[0], profile[1], 4)
 	t.set_features(profile[2], profile[3], profile[4],

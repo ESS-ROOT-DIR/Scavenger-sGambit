@@ -25,13 +25,14 @@ func _init() -> void:
 	shard_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shard_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	shard_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var nodes: Dictionary = HudToolkit.build(layer,
+	var kit = HudToolkit.new()
+	var nodes: Dictionary = kit.build(layer,
 		Control.new(), Control.new(), shard_icon)
 	check("soul shard icon in match wallet",
-		nodes.get("shard_icon") == shard_icon
-		and shard_icon.get_parent().get_parent() == nodes["shard_panel"]
+		nodes.get("currency_b_icon") == shard_icon
+		and shard_icon.get_parent().get_parent() == nodes["wallet_b_panel"]
 		and shard_icon.get_index()
-			< nodes["shard_hud"].get_index())
+			< nodes["currency_b_hud"].get_index())
 	check("soul shard icon is painted asset",
 		shard_icon.texture != null
 		and shard_icon.texture.resource_path.ends_with(
@@ -39,17 +40,17 @@ func _init() -> void:
 		and shard_icon.custom_minimum_size == Vector2(40, 40),
 		shard_icon.texture.resource_path
 			if shard_icon.texture else "no texture")
-	HudToolkit.update(nodes, {"health": 100.0,
+	kit.update(nodes, {"health": 100.0,
 		"max_health": 100.0, "started": true,
 		"revealed": true, "class_title": "Atlas",
 		"class_id": "shield", "portrait_class": "shield",
 		"level": 1, "xp": 0, "xp_per_level": 65,
-		"gems": 7, "shards": 123, "buffs": [],
+		"currency_a": 7, "currency_b": 123, "buffs": [],
 		"hud_text": "Act 1"})
 	check("shard count beside icon no glyph",
-		nodes["shard_hud"].text == "123"
-		and nodes["gem_hud"].text == "7",
-		[nodes["shard_hud"].text, nodes["gem_hud"].text])
+		nodes["currency_b_hud"].text == "123"
+		and nodes["currency_a_hud"].text == "7",
+		[nodes["currency_b_hud"].text, nodes["currency_a_hud"].text])
 	# Crop clock exact law, pure plot math.
 	var now := 1000000
 	var plot := {"state": "half", "half_at": now,

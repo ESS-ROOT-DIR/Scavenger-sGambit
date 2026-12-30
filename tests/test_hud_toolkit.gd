@@ -27,14 +27,18 @@ func _init() -> void:
 	var layer := CanvasLayer.new()
 	root.add_child(layer)
 	var minimap := Control.new()
-	var nodes: Dictionary = Toolkit.build(layer, Control.new(), minimap)
+	var kit = Toolkit.new()
+	kit.portrait_path_template = \
+		"res://assets/icons/portrait_%s.png"
+	kit.default_title = "Atlas"
+	var nodes: Dictionary = kit.build(layer, Control.new(), minimap)
 	# Construction: names, order, pinned geometry.
 	check("hud nodes built", nodes["hud"] != null
 		and nodes["hp_bar"] != null and nodes["xp_bar"] != null
 		and nodes["unit_nodes"].size() > 10, nodes.keys())
 	check("layer order hud gem buffs minimap unit",
 		layer.get_child(0) == nodes["hud"]
-		and layer.get_child(1) == nodes["gem_box"]
+		and layer.get_child(1) == nodes["wallet_box"]
 		and layer.get_child(2) == nodes["buff_box"]
 		and layer.get_child(3) == minimap
 		and layer.get_child(4) == nodes["unit_root"])
@@ -48,13 +52,13 @@ func _init() -> void:
 		not nodes["shield_overlay"].visible
 		and not nodes["shield_gloss"].visible)
 	# Update: state dict paints, bubble grows right-to-left.
-	var applied: String = Toolkit.update(nodes, {
+	var applied: String = kit.update(nodes, {
 		"health": 72.0, "max_health": 100.0, "bubble": 35.0,
 		"started": true, "revealed": true, "run_over": false,
-		"farm_mode": false, "class_title": "Atlas",
+		"hub_mode": false, "class_title": "Atlas",
 		"class_id": "shield", "portrait_class": "",
 		"level": 3, "xp": 65, "xp_per_level": 65,
-		"dash_frac": 0.5, "gems": 7,
+		"dash_frac": 0.5, "currency_a": 7,
 		"hud_text": "Act 1  Meadow  3:31"})
 	check("update hp bubble label", nodes["hp_bar"].value == 72.0
 		and nodes["hp_label"].text == "72 / 100  +35"
@@ -72,17 +76,17 @@ func _init() -> void:
 		and nodes["xp_fill_r"].position.x == 321.0,
 		[nodes["xp_fill"].position, nodes["xp_fill"].size])
 	check("update gem dash hud portrait",
-		nodes["gem_hud"].text == "7" and nodes["gem_box"].visible
+		nodes["currency_a_hud"].text == "7" and nodes["wallet_box"].visible
 		and nodes["dash_bar"].value == 0.5
 		and nodes["hud"].text == "Act 1  Meadow  3:31"
 		and applied == "shield", applied)
 	# Zero bubble hides overlay; portrait unchanged returns "".
-	applied = Toolkit.update(nodes, {
+	applied = kit.update(nodes, {
 		"health": 100.0, "max_health": 100.0, "bubble": 0.0,
 		"started": true, "revealed": true,
 		"class_title": "Atlas", "class_id": "shield",
 		"portrait_class": "shield", "level": 3, "xp": 0,
-		"xp_per_level": 65, "gems": 7, "hud_text": "x"})
+		"xp_per_level": 65, "currency_a": 7, "hud_text": "x"})
 	check("zero bubble hides, portrait cached",
 		not overlay.visible and applied == ""
 		and nodes["hp_label"].text == "100 / 100", applied)
@@ -93,13 +97,13 @@ func _init() -> void:
 	layer.add_child(pause_btn)
 	var hotbar_stub := Control.new()
 	layer.add_child(hotbar_stub)
-	Toolkit.set_live(nodes, hotbar_stub, touch, minimap, pause_btn,
+	kit.set_live(nodes, hotbar_stub, touch, minimap, pause_btn,
 		true, false, false, false, false)
 	check("live gate shows hud hotbar unit",
 		hotbar_stub.visible and nodes["hud"].visible
 		and touch.visible and minimap.visible and pause_btn.visible
 		and nodes["hp_bar"].visible and nodes["xp_bar"].visible)
-	Toolkit.set_live(nodes, hotbar_stub, touch, minimap, pause_btn,
+	kit.set_live(nodes, hotbar_stub, touch, minimap, pause_btn,
 		false, true, false, false, false)
 	check("farm gate hud touch only",
 		not hotbar_stub.visible and nodes["hud"].visible
@@ -111,7 +115,7 @@ func _init() -> void:
 	var player := Node3D.new()
 	root.add_child(player)
 	await process_frame
-	var hotbar: Control = Toolkit.build_hotbar(layer, touch, bag,
+	var hotbar: Control = kit.build_hotbar(layer, touch, bag,
 		player,
 		func(id: String) -> void: consumables.append(id),
 		func(i: int, id: String) -> void: slots.append([i, id]))
@@ -124,17 +128,17 @@ func _init() -> void:
 	hotbar.slot_used.emit(0, "fists")
 	check("hotbar hooks fire", consumables == ["bandage"]
 		and slots == [[0, "fists"]], [consumables, slots])
-	Toolkit.refresh_hotbar(hotbar)
-	Toolkit.refresh_hotbar(null)
+	kit.refresh_hotbar(hotbar)
+	kit.refresh_hotbar(null)
 	check("hotbar refresh safe", true)
 	# Main dispatch only: no HUD construction mass left.
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
 	check("main dispatches, addon owns hud",
-		"HudToolkit.build(layer" in main_text
-		and "HudToolkit.update(_hud_nodes" in main_text
-		and "HudToolkit.set_live(_hud_nodes" in main_text
-		and "HudToolkit.build_hotbar(layer" in main_text
+		"_hud_toolkit.build(layer" in main_text
+		and "_hud_toolkit.update(_hud_nodes" in main_text
+		and "_hud_toolkit.set_live(_hud_nodes" in main_text
+		and "_hud_toolkit.build_hotbar(layer" in main_text
 		and "unit_frame_root" not in main_text
 		and "shield_overlay_gloss" in main_text)
 	print("failures: ", failures)

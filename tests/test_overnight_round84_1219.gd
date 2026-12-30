@@ -10,8 +10,8 @@ const RivalAbilities := preload(
 	"res://addons/rival_class_abilities/rival_class_abilities.gd")
 const Heightmap := preload(
 	"res://addons/heightmap/heightmap.gd")
-const NemesisToolkit := preload(
-	"res://addons/nemesis_toolkit/nemesis_toolkit.gd")
+const NemesisAct5 := preload(
+	"res://game/nemesis_act5.gd")
 var failures := 0
 func check(n: String, ok: bool,
 		d: Variant = "") -> void:
@@ -95,7 +95,7 @@ func _init() -> void:
 	var flip_caps := [4, 6, 12, 6, 6]
 	for act in 5:
 		var profile: Array = \
-			NemesisToolkit.terrain_profile(act)
+			NemesisAct5.terrain_profile(act)
 		var biome: String = ["meadow", "forest",
 			"desert", "snow", "meadow"][act]
 		var t = Heightmap.new(99991, 120.0, biome)

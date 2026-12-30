@@ -43,4 +43,10 @@
 # .uid), checker measured debt 35 to 32.
 # Ratchet lowered to the measured 32,
 # may only fall from here.
-32
+# Round167 alignment slice seven: synced
+# farm_paths, nemesis_toolkit, hud_toolkit
+# byte-identical from clean b1d69a3 (mirrors
+# verified identical except .uid), checker
+# measured debt 32 to 29. Ratchet lowered to
+# the measured 29, may only fall from here.
+29

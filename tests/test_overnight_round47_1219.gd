@@ -14,8 +14,8 @@ const Motor := preload(
 const Brain := preload("res://addons/ai/brain.gd")
 const Heightmap := preload(
 	"res://addons/heightmap/heightmap.gd")
-const NemesisToolkit := preload(
-	"res://addons/nemesis_toolkit/nemesis_toolkit.gd")
+const NemesisAct5 := preload(
+	"res://game/nemesis_act5.gd")
 var failures := 0
 func check(name: String, ok: bool,
 		detail: Variant = "") -> void:
@@ -113,7 +113,7 @@ func _run() -> void:
 	# jump, airborne frames near zero.
 	for act in [2, 3]:
 		var profile: Array = \
-			NemesisToolkit.terrain_profile(act)
+			NemesisAct5.terrain_profile(act)
 		var t = Heightmap.new(99991, 120.0, "forest")
 		t.set_shaping(profile[0], profile[1], 4)
 		t.set_features(profile[2], profile[3],

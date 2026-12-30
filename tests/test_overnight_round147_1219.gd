@@ -198,11 +198,11 @@ func _run() -> void:
 			style.border_width_left if style else -1,
 			hp_gloss.get_index() if hp_gloss else -1,
 			overlay.get_index(), label.get_index()])
-	HudToolkit.set_live(main._hud_nodes, null, null,
+	main._hud_toolkit.set_live(main._hud_nodes, null, null,
 		null, null, false, false, false, false, false)
 	var hidden_off_live := not overlay.visible \
 		and not gloss.visible
-	HudToolkit.set_live(main._hud_nodes, null, null,
+	main._hud_toolkit.set_live(main._hud_nodes, null, null,
 		null, null, true, false, false, false, false)
 	main._update_phase(true, 0.0)
 	check("wisp overlay live gate off then on",

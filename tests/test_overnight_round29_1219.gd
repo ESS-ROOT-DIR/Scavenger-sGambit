@@ -12,7 +12,7 @@ extends SceneTree
 ## effective_shards (screen amputation guard).
 ## Positive controls paired throughout.
 const Paths := preload(
-	"res://addons/farm_paths/farm_paths.gd")
+	"res://game/farm_path_routes.gd")
 const Layout := preload("res://game/farm_layout.gd")
 const HoeTendAnim := preload(
 	"res://addons/hoe_tend_anim/hoe_tend_anim.gd")

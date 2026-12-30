@@ -6,6 +6,32 @@ extends RefCounted
 ## Shards bank instantly; death loses loadout only.
 const RivalState := preload("res://game/rival_state.gd")
 const Meta := preload("res://game/meta.gd")
+const NemesisToolkit := preload(
+	"res://addons/nemesis_toolkit/nemesis_toolkit.gd")
+
+const ACT5_INDEX := 4
+## Chaos profile per act: amplitude, wavelength, ridge,
+## valley, warp, steepness. Five rows for five acts;
+## the arena row is a flatter sanctum bowl than Act 4
+## so the duel reads clean. Game data lives here since
+## round one hundred sixty-seven: the catalog
+## nemesis_toolkit is generic and reads rows through
+## profile_at. Ridge weights cut round sixty-four
+## (bounce hunt, terrain tweak allowed, no bandaids);
+## relief restored round eighty-four. Act 3 steepest.
+const TERRAIN_PROFILES := [
+	[4.3, 34.0, 0.45, 0.35, 7.0, 1.35],
+	[5.5, 30.0, 0.55, 0.55, 9.0, 1.60],
+	[6.2, 28.0, 0.60, 0.35, 11.0, 1.90],
+	[4.6, 26.0, 0.60, 0.50, 9.0, 1.75],
+	[3.8, 24.0, 0.55, 0.65, 8.0, 1.45],
+]
+
+## Terrain profile for any act index, clamped into the
+## table so a stray index can never crash the build.
+static func terrain_profile(act: int) -> Array:
+	return NemesisToolkit.profile_at(
+		TERRAIN_PROFILES, act)
 const REWARDS := ["kept_relic_upgrade", "main_ability_upgrade", "epic_cartridge"]
 ## Player-facing reward text (round one hundred
 ## thirty-three): the panel showed raw ids and

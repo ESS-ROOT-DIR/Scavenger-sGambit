@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round166 alignment slice six 2026-12-29",
+  "audited": "round167 alignment slice seven 2026-12-29",
   "addons": {
     "ai": {
       "status": "diverged-debt",
@@ -119,9 +119,9 @@
       "vendored_from": ""
     },
     "farm_paths": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round167 alignment slice seven; junk guards only, catalog genericized anchors/materials to caller config so game/farm_path_routes.gd adapter supplies hut/forge/tiki anchors, spawn junction, dirt shop/field routes, stone bed and textured materials exact, routes cached in path_refs",
+      "vendored_from": "b1d69a3"
     },
     "farm_status_panel": {
       "status": "diverged-debt",
@@ -179,9 +179,9 @@
       "vendored_from": ""
     },
     "hud_toolkit": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round167 alignment slice seven; junk guards only, catalog genericized portrait/title/shield color and wallet names to caller config so main supplies shipped template/Atlas/hard-blue, aliases gem/shard nodes and restores full-height shield overlay after every update, geometry pinned",
+      "vendored_from": "b1d69a3"
     },
     "input": {
       "status": "diverged-debt",
@@ -209,9 +209,9 @@
       "vendored_from": ""
     },
     "nemesis_toolkit": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round167 alignment slice seven; junk guards only, catalog genericized terrain table and ally/reward rules to caller data so NemesisAct5 supplies profiles exact and main injects ally/reward resolvers, arena bonus HP1.5 damage1.0 and prestige law untouched",
+      "vendored_from": "b1d69a3"
     },
     "neutral_engage": {
       "status": "identical",

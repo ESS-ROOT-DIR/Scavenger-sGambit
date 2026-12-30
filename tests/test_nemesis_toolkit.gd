@@ -6,6 +6,7 @@ extends SceneTree
 ## run. Repeat-week kills pay the small reward once and end too.
 const Toolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const Meta := preload("res://game/meta.gd")
+const Act5 := preload("res://game/nemesis_act5.gd")
 
 var failures := 0
 
@@ -24,9 +25,9 @@ func finish_transition(main: Node) -> void:
 func _init() -> void:
 	# Pure toolkit: profile table covers Act 5, identity is lookup.
 	check("terrain profiles cover five acts",
-		Toolkit.TERRAIN_PROFILES.size() == 5
-		and Toolkit.terrain_profile(4).size() == 6
-		and Toolkit.terrain_profile(99) == Toolkit.terrain_profile(4))
+		Act5.TERRAIN_PROFILES.size() == 5
+		and Act5.terrain_profile(4).size() == 6
+		and Act5.terrain_profile(99) == Act5.terrain_profile(4))
 	var state := {
 		"Iris": {"disposition": "friendly", "friendship": 800},
 		"Mara": {"disposition": "nemesis", "friendship": 0},
@@ -38,7 +39,11 @@ func _init() -> void:
 		and Toolkit.body_index(["Iris", "Mara", "Vex"], "Orin") == 0
 		and Toolkit.body_index([], "Mara") == -1)
 	var pure = Toolkit.new()
-	var reward: Dictionary = pure.begin_reward("season_10", "")
+	var reward_fn := func(week: String, rewarded: String) -> Dictionary:
+		return Act5.resolve_kill({"season_week": week,
+			"nemesis_reward_week": rewarded})
+	var reward: Dictionary = pure.begin_reward(
+		"season_10", "", reward_fn)
 	check("first kill offers premium and names week",
 		bool(reward["ok"]) and bool(reward["first"])
 		and (reward["reward_choices"] as Array).size() == 3
@@ -48,10 +53,11 @@ func _init() -> void:
 		and not bool(pure.claim_premium("main_ability_upgrade")["ok"])
 		and not pure.premium_pending())
 	check("second death same arena resolves nothing",
-		not bool(pure.begin_reward("season_10", "season_10")["ok"]))
+		not bool(pure.begin_reward(
+		"season_10", "season_10", reward_fn)["ok"]))
 	var repeat_toolkit = Toolkit.new()
 	var repeat: Dictionary = repeat_toolkit.begin_reward(
-		"season_10", "season_10")
+		"season_10", "season_10", reward_fn)
 	check("repeat week small reward no premium",
 		bool(repeat["ok"]) and not bool(repeat["first"])
 		and (repeat["reward_choices"] as Array).is_empty()

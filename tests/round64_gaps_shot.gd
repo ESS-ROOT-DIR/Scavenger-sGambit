@@ -3,8 +3,8 @@ extends SceneTree
 ## smooth ridge, fill can close-up orientation.
 ## xvfb-run godot --resolution 2400x1080 -s tests/round64_gaps_shot.gd
 const Heightmap := preload("res://addons/heightmap/heightmap.gd")
-const NemesisToolkit := preload(
-	"res://addons/nemesis_toolkit/nemesis_toolkit.gd")
+const NemesisAct5 := preload(
+	"res://game/nemesis_act5.gd")
 const Player := preload("res://game/player.gd")
 const Rival := preload("res://game/rival.gd")
 func _shot(path: String) -> void:
@@ -56,7 +56,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	# Act 3 steep walk sequence.
-	var profile: Array = NemesisToolkit.terrain_profile(2)
+	var profile: Array = NemesisAct5.terrain_profile(2)
 	var t = Heightmap.new(99991, 120.0, "forest")
 	t.set_shaping(profile[0], profile[1], 4)
 	t.set_features(profile[2], profile[3], profile[4],
