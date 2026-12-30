@@ -18,3 +18,17 @@ because the caller feeds the real one.
 
 Install: copy the folder, one preload line.
 Tested by `tests/test_countdown_ring.gd`.
+
+Junk is inert, never a script error: NAN palette
+channels read shipped and clamp, and a poisoned
+fraction/total self-heals so honest feeds land.
+
+Round 138: countdown ring junk values are inert
+(Variant set_left, bool/string feeds hold the
+arc, junk palette/state repair to shipped,
+named colors honor, huge totals cap).
+
+Round 177: countdown ring junk second pass
+is inert (string/container feeds land,
+array/dict/wrapped palette shapes land,
+bool/junk feeds hold the last honest arc).

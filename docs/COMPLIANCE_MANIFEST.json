@@ -1,7 +1,7 @@
 {
-  "catalog_commit": "91ef425",
-  "catalog_mirror_commit": "8368daf",
-  "audited": "round160 tree walk 2026-12-25",
+  "catalog_commit": "769568c",
+  "catalog_mirror_commit": "b1d69a3",
+  "audited": "round161 alignment slice one 2026-12-29",
   "addons": {
     "ai": {
       "status": "diverged-debt",
@@ -70,8 +70,8 @@
     },
     "countdown_ring": {
       "status": "identical",
-      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
-      "vendored_from": "8368daf"
+      "reason": "synced byte-identical round161 alignment slice one; catalog junk guards only, shipped defaults and call-site behavior pinned",
+      "vendored_from": "b1d69a3"
     },
     "crafting": {
       "status": "diverged-debt",
@@ -100,7 +100,7 @@
     },
     "draft": {
       "status": "identical",
-      "reason": "byte-identical to catalog after round156 junk-guard sync",
+      "reason": "byte-identical to catalog, re-verified round161 alignment slice one",
       "vendored_from": ""
     },
     "economy": {
@@ -130,8 +130,8 @@
     },
     "fat_scrollbar": {
       "status": "identical",
-      "reason": "synced byte-identical round157 fat leaf adoption",
-      "vendored_from": "8368daf"
+      "reason": "synced byte-identical round161 alignment slice one; catalog junk guards only, shipped defaults and call-site behavior pinned",
+      "vendored_from": "b1d69a3"
     },
     "fat_slider": {
       "status": "diverged-debt",
@@ -150,8 +150,8 @@
     },
     "game_clock": {
       "status": "identical",
-      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
-      "vendored_from": "8368daf"
+      "reason": "synced byte-identical round161 alignment slice one; catalog junk guards only, shipped defaults and call-site behavior pinned",
+      "vendored_from": "b1d69a3"
     },
     "heightmap": {
       "status": "diverged-debt",
@@ -299,8 +299,8 @@
       "vendored_from": ""
     },
     "shop_assist": {
-      "status": "identical",
-      "reason": "byte-identical to catalog at round154 audit",
+      "status": "diverged-debt",
+      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
       "vendored_from": "91ef425"
     },
     "skills": {
@@ -314,8 +314,8 @@
       "vendored_from": ""
     },
     "skyhook_toolkit": {
-      "status": "identical",
-      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
+      "status": "diverged-debt",
+      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
       "vendored_from": "8368daf"
     },
     "slope_plant": {
@@ -339,8 +339,8 @@
       "vendored_from": ""
     },
     "talk_bubble": {
-      "status": "identical",
-      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
+      "status": "diverged-debt",
+      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
       "vendored_from": "8368daf"
     },
     "team_synergy_toolkit": {
@@ -349,8 +349,8 @@
       "vendored_from": ""
     },
     "title_border": {
-      "status": "identical",
-      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
+      "status": "diverged-debt",
+      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
       "vendored_from": "8368daf"
     },
     "transition_toolkit": {
@@ -379,8 +379,8 @@
       "vendored_from": ""
     },
     "atomic_json": {
-      "status": "identical",
-      "reason": "vendored leaf round160; save/atomic_json.gd is catalog compatibility shim, duplicate tool resolved",
+      "status": "diverged-debt",
+      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
       "vendored_from": "8368daf"
     }
   }

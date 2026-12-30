@@ -20,3 +20,12 @@ of letting wall time expire them through the pause panel.
 
 Install: copy the folder, one preload line per caller, no
 autoload. Tested by `tests/test_game_clock.gd`.
+
+Round 138: game clock junk values fail closed
+(Variant entry points, bool/string ticks move
+nothing, junk deadlines never read ready).
+
+Round 177: game clock junk second pass is
+inert (string/container seconds land, bool
+is not a number, junk deadlines still fail
+closed).

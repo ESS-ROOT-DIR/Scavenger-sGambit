@@ -6,4 +6,11 @@
 # (talk_bubble, skyhook, title_border, game_clock,
 # countdown_ring), atomic_json leaf vendored. Catalog moved after fat_slider/ui_scale syncs, checker
 # measured debt 41 against current catalog. Debt 58 to 41.
-41
+# Round161 alignment slice one: catalog junk passes moved
+# again, measured debt 49 against clean b1d69a3 (7 was-identical
+# plus atomic_json re-diverged, manifest identical claims
+# stale). Synced countdown_ring, fat_scrollbar, game_clock
+# byte-identical, measured debt 49 to 46. Ratchet set at the
+# measured 46, may only fall from here; the rise from 41 is
+# catalog movement re-measured, never new consumer drift.
+46

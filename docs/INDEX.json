@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1778,
+ "file_count": 1780,
  "files": [
   {
    "path": "INDEX.json",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 17622
+   "bytes": 18041
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -1032,6 +1032,19 @@
     "Proof"
    ],
    "doc": "Micheal 2026-12-25: addons are meant to be tweaked for each game so as not to be generic, but use the tools at hand instead of inventing as we go. Store and shop got confused, relic upgrades information in the store."
+  },
+  {
+   "path": "docs/GAPS_ROUND161.md",
+   "kind": "md",
+   "lines": 86,
+   "bytes": 3394,
+   "headings": [
+    "Gaps round 161: alignment slice one",
+    "Synced byte-identical",
+    "Manifest and ratchet truth",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game; watchdog redirected to Scavenger alignment. Baseline ae269cb. Spike audit 2026-12-29: identical 1 (draft), diverged-approved 15, diverged-debt 49, game-only 11, unapproved 0, missing-from-consumer 44."
   },
   {
    "path": "docs/GAPS_ROUND17.md",
@@ -27572,8 +27585,8 @@
   {
    "path": "addons/fat_scrollbar/README.md",
    "kind": "md",
-   "lines": 22,
-   "bytes": 911,
+   "lines": 37,
+   "bytes": 1447,
    "headings": [
     "fat_scrollbar"
    ],
@@ -27582,9 +27595,42 @@
   {
    "path": "addons/fat_scrollbar/fat_scrollbar.gd",
    "kind": "gd",
-   "lines": 82,
-   "bytes": 2636,
-   "functions": [],
+   "lines": 304,
+   "bytes": 9259,
+   "functions": [
+    {
+     "name": "_key_name",
+     "line": 30,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 36,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 59,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_chan",
+     "line": 88,
+     "args": "v: float, fb: float"
+    },
+    {
+     "name": "_opts",
+     "line": 154,
+     "args": "raw: Variant",
+     "doc": "Opts land as a dict, a wrapped dict, an array of entry dicts, or under an opts/options/config key; keys normalize strip/lower/StringName with exact keys first, padded twins only fill gaps."
+    },
+    {
+     "name": "_clean_width",
+     "line": 202,
+     "args": "raw: Variant"
+    }
+   ],
    "signals": [],
    "consts": [
     "WIDTH",
@@ -27594,7 +27640,7 @@
    "refs": [],
    "class_name": "FatScrollbarToolkit",
    "extends": "RefCounted",
-   "doc": "Fat-finger scrollbar toolkit: every settings scroll gets a thumb-sized bar. Engine default is a thin fingernail target a thumb cannot reliably grab. One helper so every screen matches: 48px wide, bright grabber, dark track, pressed state distinct. Width and colors are caller config (opts) with tuned defaults. No singleton. Install: one preload line, FatScrollbarToolkit.apply(scroll). Style a scroll container's vertical bar fat and return the bar. opts keys (all optional): track, grabber, grabber_highlight, grabber_pressed (Colors), corner (px), margin (px). Fat bar + always shown + reserved gutter inside the scroll, so rows never run under the bar or reflow mid-tap when content grows. Content must not be parented yet; wrap owns adding it. Returns false on null input, true once wrapped."
+   "doc": "Fat-finger scrollbar toolkit: every settings scroll gets a thumb-sized bar. Engine default is a thin fingernail target a thumb cannot reliably grab. One helper so every screen matches: 48px wide, bright grabber, dark track, pressed state distinct. Width and colors are caller config (opts) with tuned defaults. No singleton. Install: one preload line, FatScrollbarToolkit.apply(scroll).  Junk is inert, never a script error: junk width reads shipped and clamps, junk colors/corner/ margin read shipped or clamp, gutter clamps, wrap refuses already-parented content unmoved. Round 142: entry points take Variant (typed args script-errored on junk and aborted the caller), bool is not width or gutter, opts keys normalize strip/lower/StringName. Round 181: string/container width, gutter, and opts numerics land, named/array/dict colors land, exact opts keys beat padded twins, wrapped scroll/content/opts land; bool is not a number and junk still reads shipped."
   },
   {
    "path": "addons/fat_scrollbar/plugin.cfg",
@@ -27913,8 +27959,8 @@
   {
    "path": "addons/game_clock/README.md",
    "kind": "md",
-   "lines": 22,
-   "bytes": 1039,
+   "lines": 31,
+   "bytes": 1313,
    "headings": [
     "game_clock"
    ],
@@ -27923,37 +27969,59 @@
   {
    "path": "addons/game_clock/game_clock.gd",
    "kind": "gd",
-   "lines": 63,
-   "bytes": 2103,
+   "lines": 134,
+   "bytes": 4187,
    "functions": [
     {
+     "name": "_key_name",
+     "line": 33,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 39,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 60,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_num",
+     "line": 89,
+     "args": "v: Variant",
+     "doc": "Numeric seconds only; junk reads NaN so every caller below fails closed on it."
+    },
+    {
      "name": "now",
-     "line": 27,
+     "line": 95,
      "args": "",
      "doc": "Current game time, seconds. Frozen while paused because the caller simply never ticks it then."
     },
     {
      "name": "tick",
-     "line": 35,
-     "args": "delta: float",
+     "line": 103,
+     "args": "delta: Variant",
      "doc": "Advance game time. The caller calls this only while live and unpaused. Bad deltas (zero, negative, NaN, inf, or one that would overflow now() to inf) move nothing, so now() stays finite all session."
     },
     {
      "name": "deadline",
-     "line": 45,
-     "args": "seconds: float",
+     "line": 114,
+     "args": "seconds: Variant",
      "doc": "Deadline `seconds` of game time from now. A NaN duration fails closed as an infinite deadline: junk never reads instantly ready. An inf duration is likewise never ready; negative clamps to now."
     },
     {
      "name": "remaining",
-     "line": 54,
-     "args": "until: float",
+     "line": 124,
+     "args": "until: Variant",
      "doc": "Game seconds left until a deadline, never negative. A NaN deadline has inf left, agreeing with ready(NAN) being false."
     },
     {
      "name": "ready",
-     "line": 62,
-     "args": "until: float",
+     "line": 133,
+     "args": "until: Variant",
      "doc": "True when a deadline has arrived in game time. NaN and inf deadlines are never ready."
     }
    ],
@@ -27963,7 +28031,7 @@
    "refs": [],
    "class_name": "GameClockToolkit",
    "extends": "RefCounted",
-   "doc": "Game clock toolkit: the one clock gameplay cooldowns and deadlines read. It advances only when the game ticks it, live and unpaused, so pausing the game pauses every cooldown with it. Wall time (Time.get_ticks_msec) keeps expiring cooldowns straight through a pause panel; this clock does not.  Law: a gameplay deadline is now() + seconds, never wall time. Real-world clocks stay real on purpose: anything that must keep running while paused reads unix/wall time instead, by caller choice.  Monotonic for the whole session, never rewound: deadlines set in one scene stay honest in the next, and a fresh run clears its cooldown state instead of rewinding time under old deadlines. No singleton. Install: one preload line per caller; the game ticks it beside its elapsed timer. Current game time, seconds. Frozen while paused because the caller simply never ticks it then."
+   "doc": "Game clock toolkit: the one clock gameplay cooldowns and deadlines read. It advances only when the game ticks it, live and unpaused, so pausing the game pauses every cooldown with it. Wall time (Time.get_ticks_msec) keeps expiring cooldowns straight through a pause panel; this clock does not.  Law: a gameplay deadline is now() + seconds, never wall time. Real-world clocks stay real on purpose: anything that must keep running while paused reads unix/wall time instead, by caller choice.  Monotonic for the whole session, never rewound: deadlines set in one scene stay honest in the next, and a fresh run clears its cooldown state instead of rewinding time under old deadlines. No singleton. Install: one preload line per caller; the game ticks it beside its elapsed timer.  Round 138: entry points take Variant (typed args script-errored on junk), bool values are not seconds: junk ticks move nothing and junk deadlines fail closed, never instantly ready. Round 177: string/container seconds land (bool is not a number, padded/cased keys exact-first); junk still moves nothing and fails closed."
   },
   {
    "path": "addons/game_clock/plugin.cfg",
@@ -27986,8 +28054,8 @@
   {
    "path": "addons/countdown_ring/README.md",
    "kind": "md",
-   "lines": 20,
-   "bytes": 819,
+   "lines": 34,
+   "bytes": 1307,
    "headings": [
     "countdown_ring"
    ],
@@ -27996,40 +28064,77 @@
   {
    "path": "addons/countdown_ring/countdown_ring.gd",
    "kind": "gd",
-   "lines": 85,
-   "bytes": 2840,
+   "lines": 242,
+   "bytes": 7692,
    "functions": [
     {
+     "name": "_key_name",
+     "line": 41,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 47,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 68,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_channel",
+     "line": 95,
+     "args": "v: Variant, shipped: float"
+    },
+    {
+     "name": "_sanitize_palette",
+     "line": 140,
+     "args": ""
+    },
+    {
+     "name": "_num",
+     "line": 150,
+     "args": "v: Variant"
+    },
+    {
+     "name": "_clean_state",
+     "line": 155,
+     "args": ""
+    },
+    {
      "name": "_ready",
-     "line": 24,
+     "line": 165,
      "args": ""
     },
     {
      "name": "set_left",
-     "line": 35,
-     "args": "left: float, total: float",
+     "line": 176,
+     "args": "left: Variant, total: Variant",
      "doc": "Feed the real timer: left seconds remaining of total. Fraction clamps, redraw only on change, but endpoints always land exact: the threshold must not eat the final drain to empty or the refill to full. Junk feeds (NaN left, NaN/inf total) are ignored so the last honest arc holds instead of snapping "
     },
     {
      "name": "fraction",
-     "line": 51,
+     "line": 202,
      "args": ""
     },
     {
      "name": "_draw",
-     "line": 54,
+     "line": 207,
      "args": ""
     }
    ],
    "signals": [],
    "consts": [
-    "MAX_TICK_SECONDS"
+    "MAX_TICK_SECONDS",
+    "MAX_TOTAL"
    ],
    "exports": [],
    "refs": [],
    "class_name": "CountdownRingToolkit",
    "extends": "Control",
-   "doc": "Countdown ring: animated countdown, accurate. The arc drains exactly with seconds left over total, a gem rides the arc head, small gems mark each whole second (totals up to MAX_TICK_SECONDS). Pure draw, no input, no clock of its own: the caller feeds left/total every tick so the ring can never lie about the timer. Palette vars are caller-recolorable; defaults are the shipped look. Install: one preload line; delete to uninstall."
+   "doc": "Countdown ring: animated countdown, accurate. The arc drains exactly with seconds left over total, a gem rides the arc head, small gems mark each whole second (totals up to MAX_TICK_SECONDS). Pure draw, no input, no clock of its own: the caller feeds left/total every tick so the ring can never lie about the timer. Palette vars are caller-recolorable; defaults are the shipped look. Install: one preload line; delete to uninstall.  Junk is inert, never a script error: NAN palette channels read shipped and clamp, a poisoned fraction/total self-heals, honest feeds land. Round 138: set_left takes Variant (typed args script-errored on junk), bool feeds hold the last honest arc, junk palette values read shipped (named colors still honor), junk state repairs, huge totals cap with fraction kept. Round 177: string/container feeds land (bool is not a number, padded/cased keys exact-first), array/dict/wrapped palette shapes land, string/ container state lands instead of repairing. Hard cap on total, seconds: a finite feed must never store verbatim huge."
   },
   {
    "path": "addons/countdown_ring/plugin.cfg",
@@ -31570,8 +31675,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 9,
-   "bytes": 515
+   "lines": 16,
+   "bytes": 934
   },
   {
    "path": "tests/compliance_gate.py",
@@ -49723,6 +49828,48 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred sixty (Micheal 2026-12-25): store and shop got confused, relic upgrades information in the store. Exact surface contents: Gem Store premium/rewards only, Shard Shop shard unlocks only, class/bag relic read without mastery upgrade info, farm Shop owns Sell materials plus Relic Mastery workstation."
+  },
+  {
+   "path": "tests/test_overnight_round161_1219.gd",
+   "kind": "gd",
+   "lines": 292,
+   "bytes": 9571,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 43,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 46,
+     "args": ""
+    },
+    {
+     "name": "_clock_junk",
+     "line": 164,
+     "args": "clock_api: Variant"
+    },
+    {
+     "name": "_ring_junk",
+     "line": 196,
+     "args": "ring: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "GameClock",
+    "CountdownRing",
+    "FatScrollbar"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/countdown_ring/countdown_ring.gd",
+    "res://addons/fat_scrollbar/fat_scrollbar.gd",
+    "res://addons/game_clock/game_clock.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred sixty-one (Micheal 2026-12-29): Scavenger alignment slice one. Catalog moved since the round157/160 syncs; countdown_ring, fat_scrollbar, and game_clock re-sync byte-identical from the clean catalog. Junk guards land, shipped defaults and call-site behavior stay pinned: transition countdown arc, fat bars on panels and settings, game clock pause and deadlines. Typed entry points script-error on junk and abort the caller, so junk blocks only run once the sync lands Variant params; before that the gate check itself is the counted red."
   },
   {
    "path": "tests/test_overnight_round16_1219.gd",
