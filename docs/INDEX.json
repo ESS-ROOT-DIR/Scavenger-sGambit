@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1827,
+ "file_count": 1830,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 61511,
-   "bytes": 1766940
+   "lines": 61633,
+   "bytes": 1772311
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 61511,
-   "bytes": 1766940
+   "lines": 61633,
+   "bytes": 1772311
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 20371
+   "bytes": 21004
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -1172,6 +1172,21 @@
     "Audited, left for Micheal's call or next rounds"
    ],
    "doc": "Overnight round seventeen, 2026-12-19. Method: three read-only audits (gameplay/UI wiring, save/economy/ clocks + extraction seams, farm/presentation/ accessibility) against live callers after round sixteen. Genuine headless gaps fixed here; Micheal calls named, not guessed. Nothing closes on tree alone; phone verdicts owed. Not pushed by this round."
+  },
+  {
+   "path": "docs/GAPS_ROUND170.md",
+   "kind": "md",
+   "lines": 130,
+   "bytes": 5058,
+   "headings": [
+    "Gaps round 170: alignment slice ten",
+    "Synced byte-identical",
+    "Motor: catalog guards in, shipped law kept",
+    "Catalog-only decisions, explicit",
+    "Movement check, known route",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 7101aba. Slices one to nine landed at debt 23. This slice is hero_controller alone."
   },
   {
    "path": "docs/GAPS_ROUND18.md",
@@ -2308,8 +2323,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 61511,
-   "bytes": 1766940
+   "lines": 61633,
+   "bytes": 1772311
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -5270,8 +5285,8 @@
   {
    "path": "game/creature.gd",
    "kind": "gd",
-   "lines": 292,
-   "bytes": 12036,
+   "lines": 297,
+   "bytes": 12261,
    "functions": [
     {
      "name": "visual_scale_for",
@@ -5286,27 +5301,27 @@
     },
     {
      "name": "bat_flight_height",
-     "line": 206,
+     "line": 211,
      "args": "hunting: bool"
     },
     {
      "name": "_process",
-     "line": 217,
+     "line": 222,
      "args": "delta: float"
     },
     {
      "name": "refresh_label",
-     "line": 244,
+     "line": 249,
      "args": ""
     },
     {
      "name": "bite_damage",
-     "line": 255,
+     "line": 260,
      "args": ""
     },
     {
      "name": "_update_shield_overlay",
-     "line": 263,
+     "line": 268,
      "args": "",
      "doc": "Bubble overlay anchored to the bar's screen-right edge (+0.48), growing left by bubble / max HP, clamped full."
     }
@@ -16269,58 +16284,58 @@
   {
    "path": "game/rival.gd",
    "kind": "gd",
-   "lines": 490,
-   "bytes": 18210,
+   "lines": 495,
+   "bytes": 18435,
    "functions": [
     {
      "name": "_badge_disc",
-     "line": 201,
+     "line": 206,
      "args": "radius: float, color: Color, z: float"
     },
     {
      "name": "_build_level_badge",
-     "line": 221,
+     "line": 226,
      "args": ""
     },
     {
      "name": "_update_level_badge",
-     "line": 253,
+     "line": 258,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 290,
+     "line": 295,
      "args": "delta: float"
     },
     {
      "name": "best_weapon",
-     "line": 313,
+     "line": 318,
      "args": ""
     },
     {
      "name": "refresh_label",
-     "line": 322,
+     "line": 327,
      "args": ""
     },
     {
      "name": "_update_shield_overlay",
-     "line": 340,
+     "line": 345,
      "args": "",
      "doc": "Bubble overlay anchored to the bar's screen-right edge (+0.48), growing left by bubble / max HP, clamped full. Position tracks the camera every refresh (badge law); mesh resize only on real fraction change (lag law)."
     },
     {
      "name": "refresh_weapon_visual",
-     "line": 371,
+     "line": 376,
      "args": ""
     },
     {
      "name": "respawn",
-     "line": 384,
+     "line": 389,
      "args": "at: Vector3"
     },
     {
      "name": "reskin",
-     "line": 431,
+     "line": 436,
      "args": "variant: int",
      "doc": "Random creator skin swap (Endless rivals and the secret nemesis respawn, round eighty-eight): same person, same archetype mantle, new vessel seed. Visual children rebuild whole; anim rig re-points."
     }
@@ -21839,6 +21854,16 @@
    "doc": "Pooled burst/ring VFX, the single owner for match bursts and shockwave rings. Scene wiring is two call sites: var vfx := VfxPool.new(); add_child(vfx) vfx.burst(at, color, amount, speed)   # replaces _burst body vfx.ring(at, color, radius)           # replaces _ring body Nodes are reused and capped per kind. Stats prove pooling actually happens; a preload with no instance proves nothing.  Burst amount is tiered, never flat-clamped (SG8-24: the old main pool clamped every burst to 16 in a pool of 8, so an 80-particle explosion read exactly like a 10-particle farm spark, and the comment claiming cap 24 was a lie). Small bursts keep their exact count; big moments compress sublinearly to a hard ceiling, so the worst-case live particle budget stays bounded and known: CAPS.burst * AMOUNT_MAX.  Cap policy is priority-aware: at cap, a burst recycles the smallest live burst (oldest on a tie) only when it is at least that big. A farm spark never kills a live explosion; it is dropped and counted in stats()[\"dropped\"] instead. Requested count -> spawned count. Exact up to 24, then half-rate compression to the 48 ceiling: 36->30, 48->36, 64->44, 80->48. Monotonic, so bigger asks always read big"
   },
   {
+   "path": "addons/hero_controller/README.md",
+   "kind": "md",
+   "lines": 67,
+   "bytes": 2954,
+   "headings": [
+    "Hero Controller"
+   ],
+   "doc": "The 3D motor and its tuning. Nothing here is an autoload or a `class_name`: preload the scripts and instantiate them. The motor needs a feel resource (`hero_feel.gd`) set before it enters the tree; `jump_logic.gd` is preloaded by the motor itself for coyote time, jump buffering and the variable jump. Catalog camera and input (`orbit_camera.gd`, `camera_framing.gd`, `hero_input.gd`) are not vendore"
+  },
+  {
    "path": "addons/hero_controller/abilities.gd",
    "kind": "gd",
    "lines": 78,
@@ -21887,35 +21912,52 @@
   {
    "path": "addons/hero_controller/hero_feel.gd",
    "kind": "gd",
-   "lines": 35,
-   "bytes": 1364,
+   "lines": 84,
+   "bytes": 3003,
    "functions": [
     {
+     "name": "_height",
+     "line": 42,
+     "args": ""
+    },
+    {
+     "name": "_apex",
+     "line": 47,
+     "args": ""
+    },
+    {
      "name": "gravity",
-     "line": 19,
+     "line": 54,
      "args": ""
     },
     {
      "name": "jump_speed",
-     "line": 22,
+     "line": 57,
      "args": ""
     },
     {
+     "name": "jump_air_scale",
+     "line": 62,
+     "args": "",
+     "doc": "Sanitized jump air scale: junk reads 1.0, the rest clamps to a sane band."
+    },
+    {
      "name": "max_gap",
-     "line": 27,
-     "args": ""
+     "line": 69,
+     "args": "",
+     "doc": "Flat-ground reach of a full jump. Level generators should stay under this."
     }
    ],
    "signals": [],
-   "consts": [
-    "JUMP_TIME_SCALE"
-   ],
+   "consts": [],
    "exports": [
+    "pixel_units",
     "run_speed",
     "acceleration",
     "air_acceleration",
     "jump_height",
     "time_to_apex",
+    "jump_air_speed_scale",
     "fall_gravity_scale",
     "jump_cut",
     "coyote_time",
@@ -21927,113 +21969,129 @@
    ],
    "refs": [],
    "extends": "Resource",
-   "doc": "Movement tuning. Distances and speeds are metres and metres per second; times are seconds, jump_cut and fall_gravity_scale are ratios, and max_slope_degrees is degrees. Dash and crouch tuning live on the motor, not here."
+   "doc": "Movement tuning. Distances and speeds are metres and metres per second; times are seconds, jump_cut and fall_gravity_scale are ratios, and max_slope_degrees is degrees. Dash and crouch tuning live on the motor, not here.  Junk cannot poison the derived jump: a NAN height or run speed reads the shipped default, height clamps 0..20, a junk time_to_apex reads 0.38, and a junk fall scale reads 1.6 in max_gap, so gravity/jump_speed/max_gap stay finite. pixel_units widens those bands to pixel scale for the 2D motor (jump 140 px, run 360 px/s); metre bands stay exact. True when tuning is in pixels (the 2D motor), false for metres (the 3D motor). Only the junk bands and NAN defaults change; legit tuning derives the same either way. Horizontal speed scale during a jump arc only (never a ledge fall). Pair a shorter time_to_apex with the matching scale to complete the arc faster at the same height and jump distance: apex/1.5 with scale 1.5. Default 1.0 changes nothing."
   },
   {
    "path": "addons/hero_controller/hero_motor_3d.gd",
    "kind": "gd",
-   "lines": 529,
-   "bytes": 21767,
+   "lines": 637,
+   "bytes": 25752,
    "functions": [
     {
+     "name": "_clean_vec3",
+     "line": 111,
+     "args": "v: Vector3, fallback: Vector3"
+    },
+    {
+     "name": "_ensure_jump",
+     "line": 116,
+     "args": ""
+    },
+    {
      "name": "_exit_tree",
-     "line": 68,
+     "line": 125,
      "args": ""
     },
     {
      "name": "_ready",
-     "line": 73,
+     "line": 130,
      "args": ""
     },
     {
      "name": "reset_motor_state",
-     "line": 108,
+     "line": 164,
      "args": "",
      "doc": "Spawn-clean motor state (round eighty-six): cached bodies port across acts, and climb, crouch, dash, mantle, and stale input rode the transition into the next act. Respawn calls this; a new life starts standing, still, and uncommitted. Capsule restores directly, no headroom refusal at a spawn pad."
     },
     {
      "name": "press_jump",
-     "line": 130,
+     "line": 188,
      "args": ""
     },
     {
      "name": "release_jump",
-     "line": 141,
+     "line": 204,
      "args": ""
     },
     {
      "name": "dash_cooldown_fraction",
-     "line": 146,
+     "line": 210,
      "args": "",
      "doc": "How ready the dash is, 0 just used to 1 ready. The status ring draws this as a ring that fills as the cooldown finishes."
     },
     {
      "name": "dash",
-     "line": 156,
+     "line": 221,
      "args": "direction: Vector3",
      "doc": "A dash in the given (horizontal) direction. True when it starts, false when still on cooldown or dashing is not allowed. Invulnerable while it lasts. The cooldown is 1 s by hand and 5 s when this body's Brain is enabled, scaled by dash_cooldown_scale; that Brain check, not the caller, picks the pric"
     },
     {
      "name": "_has_headroom",
-     "line": 181,
+     "line": 255,
      "args": "",
      "doc": "True when the full-height capsule fits where the body stands. Standing up under a slope or a low ceiling would wedge the body, so the stand-up is refused and the body stays crouched until it moves out from under the cover."
     },
     {
      "name": "set_crouch",
-     "line": 195,
+     "line": 269,
      "args": "on: bool"
     },
     {
      "name": "apply_knockback",
-     "line": 214,
+     "line": 288,
      "args": "direction: Vector3, force: float",
      "doc": "A shove in the given direction, as a one-time impulse to the velocity. The motor's normal acceleration bleeds it off, so a heavy hit throws the body and a light one just nudges it. It is an impulse, not a held push, but repeated calls do stack: each one adds to velocity. A dash overrides the horizon"
     },
     {
      "name": "_set_invulnerable",
-     "line": 220,
+     "line": 296,
      "args": "on: bool"
     },
     {
      "name": "_physics_process",
-     "line": 225,
+     "line": 301,
      "args": "delta: float"
     },
     {
+     "name": "_is_true",
+     "line": 490,
+     "args": "value: Variant",
+     "doc": "Only a real bool true counts. GDScript int == bool is a script error, so junk types must never reach ==."
+    },
+    {
      "name": "_can",
-     "line": 389,
+     "line": 493,
      "args": "what: String"
     },
     {
      "name": "_climb",
-     "line": 392,
+     "line": 497,
      "args": "wish: Vector3, delta: float = 0.016"
     },
     {
      "name": "_slope_above",
-     "line": 447,
+     "line": 555,
      "args": "",
      "doc": "Roof lip overhanging the wall: climbing hits its underside and loops. Only an underside, or a face protruding past the wall plane toward the climber, is a lip. The wall face itself is neither: this ray crosses it on every tall wall (the face is 0.4 m ahead, the ray runs 0.8 m forward), so counting a"
     },
     {
      "name": "_auto_climb_ok",
-     "line": 467,
+     "line": 575,
      "args": "direction: Vector3"
     },
     {
      "name": "_overhang",
-     "line": 510,
+     "line": 618,
      "args": "direction: Vector3"
     },
     {
      "name": "_wall",
-     "line": 516,
+     "line": 624,
      "args": "direction: Vector3"
     },
     {
      "name": "_set_climbing",
-     "line": 523,
+     "line": 631,
      "args": "on: bool"
     }
    ],
@@ -22065,38 +22123,53 @@
     "res://game/terrain_traversal.gd"
    ],
    "extends": "CharacterBody3D",
-   "doc": "Drive it with move_input, press_jump() and release_jump(). Skins listen to the signals. Walls in the \"climbable\" group can be climbed by pushing into them. dash(direction) is a quick dash with brief invulnerability; set_crouch lowers the body and halves speed, so it can pass under low cover. Live bodies whose abilities refuse stacking. The no-stack slide-off query below can only fire when one exists, and no shipped body sets can_stack false, so gating on this count removes a shape query per grounded body per physics frame (Act 2 lag) with identical shipped behavior. A body that flips can_stack after _ready still queries for itself via the own-flag check at the call site. Step-up ray pairs actually fired. Pin-visible: flat-ground walking pays at most one pair per STEP_RAY_PERIOD frames (creature cost slice), never one per frame."
+   "doc": "Drive it with move_input, press_jump() and release_jump(). Skins listen to the signals. Walls in the \"climbable\" group can be climbed by pushing into them. dash(direction) is a quick dash with brief invulnerability; set_crouch lowers the body and halves speed, so it can pass under low cover.  Junk cannot poison the velocity (catalog guards, round 170): every feel number read directly (run, acceleration, slope, climb, mantle) goes through a guarded clamp with NAN reading the shipped default, a null/impostor feel drives on shipped defaults, dash/crouch/speed tuning sanitizes the same way, and move_input/view_yaw/delta/ flight-meta junk reads inert. Shipped law the catalog generic lacks stays: slow_mult fold and cap, slope traversal and grounded stick, bounce snap, bat flight height above ground, 0.4 wall-like step, climb watchdog and fan probe, lag gates. Live bodies whose abilities refuse stacking. The no-stack slide-off query below can only fire when one exists, and no shipped body sets can_stack false, so gating on this count removes a shape query per grounded body per physics frame (Act 2 lag) with identical shipped behavior. A body that flips can_stack after _ready still queries"
   },
   {
    "path": "addons/hero_controller/jump_logic.gd",
    "kind": "gd",
-   "lines": 51,
-   "bytes": 1249,
+   "lines": 110,
+   "bytes": 3418,
    "functions": [
     {
      "name": "_init",
-     "line": 13,
+     "line": 21,
      "args": "p_feel: Resource"
     },
     {
+     "name": "_pixel",
+     "line": 37,
+     "args": ""
+    },
+    {
+     "name": "_derived",
+     "line": 40,
+     "args": "method: String, fallback: float"
+    },
+    {
+     "name": "_clean_up",
+     "line": 48,
+     "args": "up_speed: float"
+    },
+    {
      "name": "press",
-     "line": 16,
+     "line": 54,
      "args": ""
     },
     {
      "name": "reset",
-     "line": 21,
+     "line": 59,
      "args": "",
-     "doc": "Spawn-clean: no buffered/coyote jump rides a respawn or act transition into the next life."
+     "doc": "Spawn-clean: no buffered/coyote jump rides a respawn or transition into the next life."
     },
     {
      "name": "release",
-     "line": 27,
+     "line": 65,
      "args": "up_speed: float"
     },
     {
      "name": "step",
-     "line": 33,
+     "line": 72,
      "args": "up_speed: float, on_floor: bool, delta: float"
     }
    ],
@@ -22108,7 +22181,7 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Jump rules shared by the 2D and 3D motors. \"Up\" is positive here."
+   "doc": "Jump rules shared by the 2D and 3D motors. \"Up\" is positive here.  Junk cannot void or poison the jump: every feel number is read through a guarded clamp (coyote/buffer 0..0.5, cut 0..1, fall scale 0..10, max fall junk reads 25), a NAN delta is inert and delta clamps 0..1, up_speed NAN reads 0, and a null/impostor feel jumps on the shipped defaults. A pixel_units feel widens the speed bands to pixel scale (max fall junk reads 900); metre bands stay exact."
   },
   {
    "path": "addons/hero_controller/plugin.cfg",
@@ -29511,12 +29584,13 @@
   {
    "path": "data/feel_2d.tres",
    "kind": "tres",
-   "lines": 17,
-   "bytes": 408,
+   "lines": 18,
+   "bytes": 427,
    "refs": [
     "res://addons/hero_controller/hero_feel.gd"
    ],
    "props": {
+    "pixel_units": "true",
     "run_speed": "360.0",
     "acceleration": "2400.0",
     "air_acceleration": "1200.0",
@@ -29533,8 +29607,8 @@
   {
    "path": "data/feel_3d.tres",
    "kind": "tres",
-   "lines": 11,
-   "bytes": 292,
+   "lines": 13,
+   "bytes": 341,
    "refs": [
     "res://addons/hero_controller/hero_feel.gd"
    ],
@@ -29543,7 +29617,9 @@
     "acceleration": "40.0",
     "air_acceleration": "20.0",
     "jump_height": "2.0",
-    "max_fall_speed": "25.0"
+    "max_fall_speed": "25.0",
+    "time_to_apex": "0.2533",
+    "jump_air_speed_scale": "1.5"
    }
   },
   {
@@ -33029,8 +33105,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 64,
-   "bytes": 3105
+   "lines": 69,
+   "bytes": 3372
   },
   {
    "path": "tests/compliance_gate.py",
@@ -47528,8 +47604,8 @@
   {
    "path": "tests/test_lag_jump_bounds.gd",
    "kind": "gd",
-   "lines": 109,
-   "bytes": 4320,
+   "lines": 113,
+   "bytes": 4493,
    "functions": [
     {
      "name": "check",
@@ -51778,6 +51854,52 @@
    ],
    "extends": "SceneTree",
    "doc": "Overnight round sixteen (2026-12-19): save tamper cleaning + dormant dead preloads. apply_parsed raw int()s crashed on wrong-typed fields and uncleaned containers (farm_plots, stocks, mail, loadout) rode into typed readers; five callerless modules sat outside quarantine behind dead preload consts. Positive controls paired: a valid save survives whole, valid rows inside a tampered save survive."
+  },
+  {
+   "path": "tests/test_overnight_round170_1219.gd",
+   "kind": "gd",
+   "lines": 248,
+   "bytes": 8199,
+   "functions": [
+    {
+     "name": "_shipped_feel",
+     "line": 45,
+     "args": ""
+    },
+    {
+     "name": "_body",
+     "line": 52,
+     "args": "at: Vector3"
+    },
+    {
+     "name": "_init",
+     "line": 70,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 73,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Motor",
+    "Feel",
+    "JumpLogic"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://addons/hero_controller/hero_feel.gd",
+    "res://addons/hero_controller/hero_motor_3d.gd",
+    "res://addons/hero_controller/jump_logic.gd",
+    "res://data/feel_2d.tres",
+    "res://game/creature.gd",
+    "res://game/rival.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred seventy (Micheal 2026-12-29): Scavenger alignment slice ten, hero_controller alone. Shared abilities/plugin already identical. hero_feel and jump_logic sync byte-identical (junk guards, jump_air_speed_scale, pixel_units); shipped 1.5x jump stays at the callers (rival and creature feel apex 0.38/1.5, air scale 1.5, 2D feel pixel_units). Motor takes catalog junk guards only: shipped law stays (slow_mult fold and cap, slope traversal and stick, bounce snap, bat flight height above ground, 0.4 wall-like step, climb watchdog and fan probe, lag gates), so the addon is diverged-approved exact. Catalog-only camera_framing, hero_input and orbit_camera omitted: shipped camera and input are game-side, no dead camera or input surface."
   },
   {
    "path": "tests/test_overnight_round17_1219.gd",

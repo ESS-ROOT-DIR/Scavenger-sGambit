@@ -70,6 +70,11 @@ func setup(display_name: String, color: Color,
 	class_id = archetype
 	set_meta("archetype", archetype)
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
+	# Shipped jump (Micheal): 1.5x faster arc, same height
+	# and distance. Catalog feel default is the generic
+	# 0.38 apex; the game tuning lives at the caller.
+	feel.time_to_apex = 0.38 / 1.5
+	feel.jump_air_speed_scale = 1.5
 	# Floor-angle parity with the player climb rules:
 	# climber 78, phantom 76, everyone else 75. Vex
 	# read steep faces as walls at 75 while the player

@@ -1,7 +1,7 @@
 {
  "catalog_commit": "769568c",
  "catalog_mirror_commit": "b1d69a3",
- "audited": "round169 alignment slice nine 2026-12-29",
+ "audited": "round170 alignment slice ten 2026-12-29",
  "addons": {
   "ai": {
    "status": "diverged-debt",
@@ -164,9 +164,9 @@
    "vendored_from": ""
   },
   "hero_controller": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
+   "status": "diverged-approved",
+   "reason": "tweaked for the game, motor carries shipped law catalog generic regresses with no config to restore it: slow_mult fold and instant cap, slope traversal speed and grounded stick (bounce law), floor snap 1.2 constant speed safe margin, bat flight_height above ground with cached ground ray, 0.4 wall-like step-up on staggered rays, climb progress watchdog roof-lip mantle and fan probe, lag gates on wall and no-stack rays, dash cooldown kept across reset_motor_state; catalog-only camera_framing hero_input orbit_camera omitted, shipped camera and ESDF/WASD touch input are game-side, no dead camera/input; hero_feel and jump_logic synced byte-identical round170, shipped 1.5x jump tuning at rival/creature callers, catalog junk guards ported into motor",
+   "vendored_from": "b1d69a3"
   },
   "hero_controller_2d": {
    "status": "diverged-debt",

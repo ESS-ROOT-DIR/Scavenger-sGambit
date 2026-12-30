@@ -3,6 +3,18 @@ extends CharacterBody3D
 ## Walls in the "climbable" group can be climbed by pushing into them.
 ## dash(direction) is a quick dash with brief invulnerability; set_crouch
 ## lowers the body and halves speed, so it can pass under low cover.
+##
+## Junk cannot poison the velocity (catalog guards, round
+## 170): every feel number read directly (run, acceleration,
+## slope, climb, mantle) goes through a guarded clamp with
+## NAN reading the shipped default, a null/impostor feel
+## drives on shipped defaults, dash/crouch/speed tuning
+## sanitizes the same way, and move_input/view_yaw/delta/
+## flight-meta junk reads inert. Shipped law the catalog
+## generic lacks stays: slow_mult fold and cap, slope
+## traversal and grounded stick, bounce snap, bat flight
+## height above ground, 0.4 wall-like step, climb watchdog
+## and fan probe, lag gates.
 
 signal jumped
 signal landed
@@ -64,6 +76,51 @@ var step_ray_checks := 0
 const STEP_RAY_PERIOD := 4
 var _step_ray_left := 0
 var _step_active := false
+var _stack_shape: SphereShape3D
+var _stack_query: PhysicsShapeQueryParameters3D
+
+## Guarded number: NAN reads the fallback, the rest clamps
+## to its sane band. INF clamps to the band edge.
+func _clean(value: float, fallback: float,
+		lo: float, hi: float) -> float:
+	if is_nan(value):
+		return fallback
+	return clampf(value, lo, hi)
+
+## Guarded feel read: null/impostor feel, a missing or junk
+## property, and NAN all read the shipped default.
+func _feel_num(prop: String, fallback: float,
+		lo: float, hi: float) -> float:
+	if feel == null:
+		return fallback
+	var raw: Variant = feel.get(prop)
+	if typeof(raw) not in [TYPE_INT, TYPE_FLOAT] \
+			or is_nan(float(raw)):
+		return fallback
+	return clampf(float(raw), lo, hi)
+
+func _feel_derived(method: String, fallback: float,
+		lo: float, hi: float) -> float:
+	if feel != null and feel.has_method(method):
+		var raw: Variant = feel.call(method)
+		if typeof(raw) in [TYPE_INT, TYPE_FLOAT] \
+				and is_finite(float(raw)):
+			return clampf(float(raw), lo, hi)
+	return fallback
+
+func _clean_vec3(v: Vector3, fallback: Vector3) -> Vector3:
+	if is_finite(v.x) and is_finite(v.y) and is_finite(v.z):
+		return v
+	return fallback
+
+func _ensure_jump() -> void:
+	if _jump != null:
+		return
+	_jump = JumpLogic.new(feel)
+	_jump.jumped.connect(func() -> void:
+		jump_arc_active = true; jumped.emit())
+	_jump.landed.connect(func() -> void:
+		jump_arc_active = false; landed.emit())
 
 func _exit_tree() -> void:
 	if _counted_no_stack:
@@ -73,13 +130,12 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_flight_ray_left = int(get_instance_id() % 4)
 	_step_ray_left = int(get_instance_id() % STEP_RAY_PERIOD)
-	if abilities != null and not bool(abilities.get("can_stack")):
+	if abilities != null and not _can("can_stack"):
 		_no_stack_bodies += 1
 		_counted_no_stack = true
-	_jump = JumpLogic.new(feel)
-	_jump.jumped.connect(func() -> void: jump_arc_active = true; jumped.emit())
-	_jump.landed.connect(func() -> void: jump_arc_active = false; landed.emit())
-	floor_max_angle = deg_to_rad(feel.max_slope_degrees)
+	_ensure_jump()
+	floor_max_angle = deg_to_rad(
+		_feel_num("max_slope_degrees", 45.0, 0.0, 90.0))
 	# Stay glued to the floor on slopes. The default snap (0.1 m) is
 	# short enough that a fast body loses floor contact at a ramp
 	# transition and gets stuck; 0.5 m keeps it on the slope.
@@ -108,7 +164,9 @@ func _ready() -> void:
 func reset_motor_state() -> void:
 	move_input = Vector2.ZERO
 	velocity = Vector3.ZERO
-	climbing = false
+	if climbing:
+		climbing = false
+		climb_changed.emit(false)
 	dashing = false
 	_dash_timer = 0.0
 	_dash_dir = Vector3.ZERO
@@ -131,22 +189,29 @@ func press_jump() -> void:
 	if climbing:
 		_set_climbing(false)
 		_regrab = 0.3
-		velocity = _normal * feel.run_speed * speed_scale + Vector3.UP * feel.jump_speed() * 0.8
-		facing = _normal
+		var normal := _clean_vec3(_normal, Vector3.FORWARD)
+		velocity = normal * _feel_num("run_speed", 6.0, 0.0, 50.0) \
+			* _clean(speed_scale, 1.0, 0.0, 4.0) \
+			+ Vector3.UP * _feel_derived(
+				"jump_speed", 2.0 * 2.0 / 0.38, 0.0, 100.0) * 0.8
+		facing = normal
 		jump_arc_active = true
 		jumped.emit()
 	elif _can("can_jump"):
+		_ensure_jump()
 		_jump.press()
 
 func release_jump() -> void:
+	_ensure_jump()
 	velocity.y = _jump.release(velocity.y)
 
 ## How ready the dash is, 0 just used to 1 ready. The status ring
 ## draws this as a ring that fills as the cooldown finishes.
 func dash_cooldown_fraction() -> float:
-	if _dash_cd_total <= 0.0:
+	if not is_finite(_dash_cd_total) or _dash_cd_total <= 0.0:
 		return 1.0
-	return clampf(1.0 - _dash_cd / _dash_cd_total, 0.0, 1.0)
+	var cd := 0.0 if is_nan(_dash_cd) else _dash_cd
+	return clampf(1.0 - cd / _dash_cd_total, 0.0, 1.0)
 
 ## A dash in the given (horizontal) direction. True when it starts,
 ## false when still on cooldown or dashing is not allowed.
@@ -154,20 +219,29 @@ func dash_cooldown_fraction() -> float:
 ## when this body's Brain is enabled, scaled by dash_cooldown_scale;
 ## that Brain check, not the caller, picks the price.
 func dash(direction: Vector3) -> bool:
+	if is_nan(_dash_cd):
+		_dash_cd = 0.0
 	if _dash_cd > 0.0 or not _can("can_dash"):
 		return false
-	var dir := Vector3(direction.x, 0, direction.z)
+	var dir := _clean_vec3(
+		Vector3(direction.x, 0, direction.z), Vector3.ZERO)
 	if dir.length() < 0.2:
-		dir = facing
+		dir = _clean_vec3(
+			Vector3(facing.x, 0, facing.z), Vector3.FORWARD)
+	if dir.length() < 0.2:
+		dir = Vector3.FORWARD
 	_dash_dir = dir.normalized()
-	_dash_timer = dash_time
+	_dash_timer = _clean(dash_time, 0.25, 0.0, 2.0)
 	# The Brain's dash costs more: Auto is doing the work, so its dash is
 	# a 5 second escape, not a 1 second spam. The player's own dash is 1 s.
 	var brain: Node = get_node_or_null("Brain")
-	if brain != null and bool(brain.get("enabled")):
-		_dash_cd = auto_dash_cooldown * dash_cooldown_scale
+	var cd_scale := _clean(dash_cooldown_scale, 1.0, 0.0, 4.0)
+	if brain != null and _is_true(brain.get("enabled")):
+		_dash_cd = _clean(auto_dash_cooldown, 5.0, 0.0, 60.0) \
+			* cd_scale
 	else:
-		_dash_cd = dash_cooldown * dash_cooldown_scale
+		_dash_cd = _clean(dash_cooldown, 1.0, 0.0, 60.0) \
+			* cd_scale
 	_dash_cd_total = _dash_cd
 	dashing = true
 	_set_invulnerable(true)
@@ -212,29 +286,41 @@ func set_crouch(on: bool) -> void:
 ## push, but repeated calls do stack: each one adds to velocity. A
 ## dash overrides the horizontal velocity, wiping a shove mid-dash.
 func apply_knockback(direction: Vector3, force: float) -> void:
-	var dir := Vector3(direction.x, 0, direction.z)
-	if dir.length() < 0.1 or force <= 0.0:
+	var dir := _clean_vec3(
+		Vector3(direction.x, 0, direction.z), Vector3.ZERO)
+	if dir.length() < 0.1 or is_nan(force) or force <= 0.0:
 		return
-	velocity += dir.normalized() * force
+	velocity = _clean_vec3(velocity, Vector3.ZERO) \
+		+ dir.normalized() * minf(force, 100.0)
 
 func _set_invulnerable(on: bool) -> void:
 	var health: Node = get_node_or_null("Health")
-	if health:
+	if health and "invulnerable" in health:
 		health.invulnerable = on
 
 func _physics_process(delta: float) -> void:
-	_regrab = maxf(_regrab - delta, 0.0)
-	_dash_cd = maxf(_dash_cd - delta, 0.0)
+	_ensure_jump()
+	# NAN delta is inert; negative never rewinds timers.
+	var step_delta := 0.0 if is_nan(delta) \
+		else clampf(delta, 0.0, 1.0)
+	velocity = _clean_vec3(velocity, Vector3.ZERO)
+	_regrab = maxf(_clean(_regrab, 0.0, 0.0, 60.0) - step_delta, 0.0)
+	_dash_cd = maxf(_clean(_dash_cd, 0.0, 0.0, 600.0) - step_delta, 0.0)
+	_dash_timer = _clean(_dash_timer, 0.0, 0.0, 60.0)
 	if _dash_timer > 0.0:
-		_dash_timer -= delta
+		_dash_timer -= step_delta
 		if _dash_timer <= 0.0:
 			dashing = false
 			_set_invulnerable(false)
-	var wish := Vector3(move_input.x, 0, move_input.y).rotated(Vector3.UP, view_yaw)
+	var input := Vector2(
+		_clean(move_input.x, 0.0, -4.0, 4.0),
+		_clean(move_input.y, 0.0, -4.0, 4.0))
+	var yaw := view_yaw if is_finite(view_yaw) else 0.0
+	var wish := Vector3(input.x, 0, input.y).rotated(Vector3.UP, yaw)
 	if not _can("can_move"):
 		wish = Vector3.ZERO
 	if climbing:
-		_climb(wish, delta)
+		_climb(wish, step_delta)
 		return
 	if wish.length() > 0.2:
 		facing = wish.normalized()
@@ -246,30 +332,37 @@ func _physics_process(delta: float) -> void:
 			_normal = wall
 			_set_climbing(true)
 			return
-	var accel: float = feel.acceleration if is_on_floor() else feel.air_acceleration
-	var speed: float = feel.run_speed * speed_scale * slow_mult
+	var accel: float = _feel_num("acceleration", 40.0, 0.0, 500.0) \
+		if is_on_floor() else \
+		_feel_num("air_acceleration", 20.0, 0.0, 500.0)
+	var slow := _clean(slow_mult, 1.0, 0.0, 4.0)
+	var speed: float = _feel_num("run_speed", 6.0, 0.0, 50.0) \
+		* _clean(speed_scale, 1.0, 0.0, 4.0) * slow
 	if jump_arc_active and not is_on_floor():
-		speed *= feel.JUMP_TIME_SCALE
+		speed *= _feel_derived("jump_air_scale", 1.0, 0.25, 4.0)
 	if is_on_floor():
 		speed *= Traversal.slope_speed_mult(Traversal.signed_grade(get_floor_normal(), wish))
 	if crouching:
-		speed *= crouch_speed_scale
-	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(wish * speed, accel * delta)
+		speed *= _clean(crouch_speed_scale, 0.5, 0.0, 1.0)
+	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(
+		wish * speed, accel * step_delta)
 	# Slow cap (Micheal 2026-12-20 03:53): a slowed
 	# target speed caps current flat speed at once.
 	# Accel-only decay meant a short swing window
 	# barely dented full speed, so attack slow read
 	# as absent. Cap is to the target, never a
 	# per-frame multiply, so no compounding.
-	if slow_mult < 1.0 and wish.length() > 0.2 \
+	if slow < 1.0 and wish.length() > 0.2 \
 			and flat.length() > speed:
 		flat = flat.normalized() * speed
 	if dashing:
-		flat = _dash_dir * dash_speed
+		flat = _clean_vec3(_dash_dir, Vector3.FORWARD) \
+			* _clean(dash_speed, 18.0, 0.0, 100.0)
+	_mantle = _clean(_mantle, 0.0, 0.0, 60.0)
 	if _mantle > 0.0:
-		_mantle -= delta
-		flat = -_normal * 3.0
-	var vy: float = _jump.step(velocity.y, is_on_floor(), delta)
+		_mantle -= step_delta
+		flat = -_clean_vec3(_normal, Vector3.ZERO) * 3.0
+	var vy: float = _jump.step(velocity.y, is_on_floor(), step_delta)
 	if has_meta("flight_height"):
 		# flight_height is height ABOVE GROUND. Treating it as absolute
 		# Y pinned bats at y=1.2, inside terrain on any raised ground:
@@ -278,7 +371,11 @@ func _physics_process(delta: float) -> void:
 		# (Act 2 lag): terrain under a bat changes slowly and the
 		# hover spring already smooths vy, so a 66ms-old ground
 		# sample is invisible in flight.
-		var hover := global_position.y + float(get_meta("flight_height"))
+		var raw_hover: Variant = get_meta("flight_height")
+		var flight_h := float(raw_hover) \
+			if typeof(raw_hover) in [TYPE_INT, TYPE_FLOAT] \
+			and is_finite(float(raw_hover)) else 0.0
+		var hover := global_position.y + flight_h
 		_flight_ray_left -= 1
 		if _flight_ray_left <= 0 or not _flight_ground_valid:
 			_flight_ray_left = 4
@@ -291,7 +388,7 @@ func _physics_process(delta: float) -> void:
 			if _flight_ground_valid:
 				_flight_ground_y = float(ground["position"].y)
 		if _flight_ground_valid:
-			hover = _flight_ground_y + float(get_meta("flight_height"))
+			hover = _flight_ground_y + flight_h
 		vy = clampf((hover - global_position.y) * 3.0, -6.0, 4.0)
 	# Grounded stick (Micheal 2026-12-20 11:15, still
 	# bouncing half through the ground): vy=0 grounded
@@ -359,16 +456,17 @@ func _physics_process(delta: float) -> void:
 	# head with is_on_floor true and zero slide collisions, so the
 	# collision list never sees the body below.
 	if is_on_floor() and (_no_stack_bodies > 0 \
-			or (abilities != null and not bool(abilities.get("can_stack")))):
+			or (abilities != null and not _can("can_stack"))):
 		var space2: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-		var sphere := SphereShape3D.new()
-		sphere.radius = 0.45
-		var query := PhysicsShapeQueryParameters3D.new()
-		query.shape = sphere
-		query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.DOWN * 0.8)
-		query.collision_mask = 2 | 4
-		query.exclude = [get_rid()]
-		for hit in space2.intersect_shape(query, 4):
+		if _stack_shape == null:
+			_stack_shape = SphereShape3D.new()
+			_stack_shape.radius = 0.45
+			_stack_query = PhysicsShapeQueryParameters3D.new()
+			_stack_query.shape = _stack_shape
+			_stack_query.collision_mask = 2 | 4
+			_stack_query.exclude = [get_rid()]
+		_stack_query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.DOWN * 0.8)
+		for hit in space2.intersect_shape(_stack_query, 4):
 			var other := hit.get("collider") as CharacterBody3D
 			if other == null:
 				continue
@@ -376,18 +474,25 @@ func _physics_process(delta: float) -> void:
 			# is just standing next to this one, not under it.
 			if other.global_position.y > global_position.y - 0.8:
 				continue
-			var mine: bool = abilities == null or bool(abilities.get("can_stack"))
-			var theirs: bool = other.get("abilities") == null or bool(other.abilities.get("can_stack"))
+			var mine: bool = abilities == null or _can("can_stack")
+			var theirs: bool = other.get("abilities") == null \
+				or _is_true(other.abilities.get("can_stack"))
 			if not (mine and theirs):
 				var away := global_position - other.global_position
 				away.y = 0.0
 				if away.length_squared() < 0.001:
 					away = Vector3(1, 0, 0)
-				global_position += away.normalized() * 3.0 * delta
+				global_position += away.normalized() * 3.0 * step_delta
 			break
 
+## Only a real bool true counts. GDScript int == bool is a
+## script error, so junk types must never reach ==.
+func _is_true(value: Variant) -> bool:
+	return typeof(value) == TYPE_BOOL and value
+
 func _can(what: String) -> bool:
-	return abilities == null or abilities.get(what)
+	# Only a real true unlocks; junk never grants an ability.
+	return abilities == null or _is_true(abilities.get(what))
 
 func _climb(wish: Vector3, delta: float = 0.016) -> void:
 	# Progress watchdog (round seventy-eight): Lilith
@@ -418,11 +523,13 @@ func _climb(wish: Vector3, delta: float = 0.016) -> void:
 		_set_climbing(false)
 		var brain: Node = get_node_or_null("Brain")
 		_regrab = 2.0 if brain != null \
-			and bool(brain.enabled) else 0.5
+			and _is_true(brain.get("enabled")) else 0.5
 		_mantle = 0.35
-		velocity = Vector3.UP * feel.mantle_speed
+		velocity = Vector3.UP \
+			* _feel_num("mantle_speed", 8.0, 0.0, 50.0)
 		return
-	velocity = (Vector3.UP * up + side) * feel.climb_speed - _normal * 0.5
+	velocity = (Vector3.UP * up + side) \
+		* _feel_num("climb_speed", 3.0, 0.0, 50.0) - _normal * 0.5
 	move_and_slide()
 	var wall := _wall(-_normal)
 	if wall == Vector3.ZERO:
@@ -430,7 +537,8 @@ func _climb(wish: Vector3, delta: float = 0.016) -> void:
 		_regrab = 0.3
 		if up > 0.0:                           # reached the top: pull up and over
 			_mantle = 0.3
-			velocity = Vector3.UP * feel.mantle_speed
+			velocity = Vector3.UP \
+				* _feel_num("mantle_speed", 8.0, 0.0, 50.0)
 	elif is_on_floor() and up < 0.0:
 		_set_climbing(false)
 		_regrab = 0.3
@@ -472,7 +580,7 @@ func _auto_climb_ok(direction: Vector3) -> bool:
 	# lipped or tall, and looped halfway up buildings
 	# (Micheal 2026-12-21).
 	var brain: Node = get_node_or_null("Brain")
-	if brain == null or not bool(brain.enabled):
+	if brain == null or not _is_true(brain.get("enabled")):
 		return true
 	# Fan probe (round seventy-eight): one centre ray
 	# missed tall corners on diagonal approaches, so

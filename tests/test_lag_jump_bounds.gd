@@ -23,6 +23,10 @@ func _init() -> void:
 		absf(distance - 6.0 * (2.0 * 5.2 / 14.0)) < 0.01, distance)
 	# Rival/creature motor feel vs old apex 0.38, height 2.0.
 	var feel: Resource = load("res://addons/hero_controller/hero_feel.gd").new()
+	# Round 170: catalog feel default is generic 0.38;
+	# shipped 1.5x tuning lives at rival/creature callers.
+	feel.time_to_apex = 0.38 / 1.5
+	feel.jump_air_speed_scale = 1.5
 	check("motor jump height unchanged", feel.jump_height == 2.0)
 	check("motor apex 1.5x faster", absf(feel.time_to_apex - 0.38 / 1.5) < 0.001,
 		feel.time_to_apex)

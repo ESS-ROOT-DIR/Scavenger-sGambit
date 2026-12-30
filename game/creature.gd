@@ -73,6 +73,11 @@ func setup(creature_kind: String) -> void:
 	_turn_rate = TURN_RATES.get(kind, 14.0)
 	var spec: Dictionary = SPECS[kind]
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
+	# Shipped jump (Micheal): 1.5x faster arc, same height
+	# and distance. Catalog feel default is the generic
+	# 0.38 apex; the game tuning lives at the caller.
+	feel.time_to_apex = 0.38 / 1.5
+	feel.jump_air_speed_scale = 1.5
 	feel.max_slope_degrees = 75.0
 	abilities = load("res://data/abilities/%s.tres" % spec["skin"]).duplicate()
 	var crit := CritTable.row("creature", spec["skin"])

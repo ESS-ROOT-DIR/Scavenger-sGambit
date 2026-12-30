@@ -868,3 +868,4 @@ tests/test_overnight_round168_1219.gd	pin	180	31	headless pin
 tests/round168_services_skills_crafting_shot.gd	shot	60	0	eyes
 tests/test_overnight_round169_1219.gd	pin	180	32	headless pin
 tests/round169_quest_heightmap_creator_shot.gd	shot	60	0	eyes
+tests/test_overnight_round170_1219.gd	pin	180	27	headless pin

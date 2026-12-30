@@ -9,3 +9,5 @@ acceleration = 40.0
 air_acceleration = 20.0
 jump_height = 2.0
 max_fall_speed = 25.0
+time_to_apex = 0.2533
+jump_air_speed_scale = 1.5

@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+pixel_units = true
 run_speed = 360.0
 acceleration = 2400.0
 air_acceleration = 1200.0

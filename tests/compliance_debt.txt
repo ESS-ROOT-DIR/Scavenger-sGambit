@@ -60,5 +60,10 @@
 # byte-identical, quest and character_creator
 # diverged-approved exact reasons, checker measured
 # debt 26 to 23. Ratchet lowered to the measured 23,
-# may only fall from here.
-23
+# may only fall from here.# Round170 alignment slice ten: hero_controller
+# diverged-approved exact (motor shipped law, catalog
+# camera/input omitted game-side), feel/jump_logic
+# byte-identical, checker measured debt 23 to 22.
+# Ratchet lowered to the measured 22, may only fall
+# from here.
+22
