@@ -41,4 +41,32 @@ terrain.build(parent)                               # mesh+collision
   `ArrayMesh` ground (vertex-coloured by height and slope) and a
   `HeightMapShape3D` over identical samples, so collision matches
   the visual by construction. Edge fade flattens the rim.
-- Tests: `tests/test_scaffold.gd`, headless.
+- Async sample: `begin_sample_async()` samples and builds mesh
+  arrays on a worker clone while the caller builds the rest of
+  the world; `wait_sample()` blocks for whatever is left, then
+  `build()` wraps the finished arrays. Land the ground before
+  the first physics frame: a floor that appears on a
+  worker-timing frame drops bodies through it for a
+  load-dependent number of frames.
+- Chunked build: `build_begin(parent, material)` +
+  `build_step(rows)` spread sampling, vertex, and
+  index rows across frames behind a loading cover;
+  the body lands only on the finishing step
+  (`build_body()` reads it, null while stepping).
+  A finished async sample seeds the heights.
+- Resumable walkable proof: `walkable_begin(step)` +
+  `walkable_step(state, max_work)` slice grid rows
+  and BFS pops; `has_walkable_path()` delegates to
+  the same core, slope from sampled grid neighbours.
+- Worn paths: `add_path(a, b, width, color)` blends vertex
+  colours toward the path colour within `width` of the
+  segment at build time, following the terrain exactly,
+  zero extra meshes. Visual only: heights and walkability
+  never move. Call before `build()` /
+  `begin_sample_async()` (the worker clone carries paths);
+  `path_count()` / `clear_paths()` / static
+  `segment_distance(p, a, b)` round it out. Ridge and
+  valley shaping is gradient-smooth (parabola crest,
+  smoothstep channel), so riders never bounce on a
+  crest-line kink.
+- Tests: `tests/test_heightmap.gd`, headless, no gym scene.

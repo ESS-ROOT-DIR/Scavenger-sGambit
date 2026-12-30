@@ -2456,18 +2456,29 @@ func _rebuild() -> void:
 ## Outfit colour is the whole outfit (Micheal
 ## 2026-12-20): top, bottom, cape, hat, gloves, trim
 ## together, never just the top.
-static func apply_outfit_color(d: Dictionary, hex: String) -> void:
-	d["outfit"]["primary"] = hex
-	d["outfit"]["secondary"] = hex
-	d["outfit"]["trim"] = hex
+static func apply_outfit_color(d: Dictionary, hex: String) -> bool:
+	if not _is_hex(hex):
+		return false
+	if not (d.get("outfit") is Dictionary):
+		d["outfit"] = {}
+	var clean := _hex(hex, "888888")
+	d["outfit"]["primary"] = clean
+	d["outfit"]["secondary"] = clean
+	d["outfit"]["trim"] = clean
+	return true
 
 
 ## Accessory colour (Micheal 2026-12-20): trims and
 ## capes, separate from outfit colour. Rides outfit.trim
 ## in vessel data, so it persists with the person.
 static func apply_accessory_color(d: Dictionary,
-		hex: String) -> void:
-	d["outfit"]["trim"] = hex
+		hex: String) -> bool:
+	if not _is_hex(hex):
+		return false
+	if not (d.get("outfit") is Dictionary):
+		d["outfit"] = {}
+	d["outfit"]["trim"] = _hex(hex, "888888")
+	return true
 
 
 func set_data(raw: Dictionary) -> void:

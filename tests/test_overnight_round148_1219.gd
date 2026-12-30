@@ -162,13 +162,13 @@ func _run() -> void:
 			main.get("_foe_snapshot")])
 	# Baked height sampling for shadows/failsafe.
 	var fast_ok: bool = main._terrain != null \
-		and main._terrain.has_method("height_at_fast")
+		and load("res://game/height_fast.gd") != null
 	var fast_detail: Array = []
 	if fast_ok:
 		for p in [Vector2(0, 0), Vector2(20, -15),
 				Vector2(-35, 25), Vector2(45, 40)]:
 			var exact: float = main._terrain.height_at(p.x, p.y)
-			var fast: float = main._terrain.height_at_fast(p.x, p.y)
+			var fast: float = load("res://game/height_fast.gd").height_at_fast(main._terrain, p.x, p.y)
 			fast_detail.append([p, exact, fast])
 			if absf(exact - fast) > 0.25:
 				fast_ok = false

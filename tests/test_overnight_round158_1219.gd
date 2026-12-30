@@ -91,12 +91,13 @@ func _run() -> void:
 		shape_a.map_data == shape_b.map_data)
 	# height_at_fast invalidation on pad change
 	var c: Variant = Heightmap.new(9, 40.0, "meadow", 2.0)
-	var before: float = c.height_at_fast(0.0, 0.0)
+	var Fast = load("res://game/height_fast.gd")
+	var before: float = Fast.height_at_fast(c, 0.0, 0.0)
 	c.add_pad(Vector2.ZERO, 6.0, 2.0, before + 3.0)
 	check("height_at_fast invalidates on pad",
-		absf(c.height_at_fast(0.0, 0.0)
+		absf(Fast.height_at_fast(c, 0.0, 0.0)
 			- (before + 3.0)) < 0.01,
-		[before, c.height_at_fast(0.0, 0.0)])
+		[before, Fast.height_at_fast(c, 0.0, 0.0)])
 	# --- projectile swept_within ---
 	var Projectile: Variant = load(
 		"res://addons/combat/projectile.gd")

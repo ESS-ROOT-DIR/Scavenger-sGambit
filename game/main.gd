@@ -14,6 +14,7 @@ const NemesisAct5 := preload("res://game/nemesis_act5.gd")
 ## Same seed, same terrain, spawns, and scatter on every device.
 
 const Heightmap := preload("res://addons/heightmap/heightmap.gd")
+const HeightFast := preload("res://game/height_fast.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const Player := preload("res://game/player.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
@@ -6277,7 +6278,7 @@ func _floor_failsafe() -> void:
 				or (body != _player and not bool(body.get("alive"))) \
 				or body.has_meta("flight_height"):
 			continue
-		var floor_y: float = _terrain.height_at_fast(
+		var floor_y: float = HeightFast.height_at_fast(_terrain,
 			body.global_position.x, body.global_position.z)
 		var verdict: Dictionary = FloorClamp.decide(
 			body.global_position.y, floor_y, now,
@@ -12205,7 +12206,7 @@ func _tick_gem_drops(delta: float) -> void:
 			continue
 		entry["t"] = float(entry["t"]) + delta
 		var t: float = entry["t"]
-		var ground: float = _terrain.height_at_fast(
+		var ground: float = HeightFast.height_at_fast(_terrain,
 			root.global_position.x, root.global_position.z) + 0.9
 		root.global_position.y = ground + 0.18 * sin(t * 2.6)
 		(entry["gem"] as Node3D).rotate_y(delta * 2.8)
@@ -12367,7 +12368,7 @@ func _tick_orbitals(delta: float) -> void:
 		var dist := orb.global_position.distance_to(_player.global_position)
 		var suck: bool = _portal_open or _act_cleared
 		var magnet: bool = suck or dist < 4.5
-		var ground: float = _terrain.height_at_fast(orb.global_position.x, orb.global_position.z) + 0.4
+		var ground: float = HeightFast.height_at_fast(_terrain, orb.global_position.x, orb.global_position.z) + 0.4
 		# Ground settle only while idle: clamping a magneting orb
 		# fights the pull uphill and can stall collection.
 		if orb.global_position.y > ground and not magnet:
@@ -12418,7 +12419,7 @@ func _tick_orbitals(delta: float) -> void:
 			and actor.global_position.distance_squared_to(_player.global_position) < 52.0 * 52.0
 		if _blob_shadows[i].visible:
 			_blob_shadows[i].global_position = Vector3(actor.global_position.x,
-				(_terrain.height_at_fast(actor.global_position.x, actor.global_position.z) if _terrain else actor.global_position.y) + 0.06,
+				(HeightFast.height_at_fast(_terrain, actor.global_position.x, actor.global_position.z) if _terrain else actor.global_position.y) + 0.06,
 				actor.global_position.z)
 	for entry in _pending_hits.duplicate():
 		if entry.has("tracer") and is_instance_valid(entry["tracer"]) and is_instance_valid(entry["target"]):
@@ -14149,6 +14150,6 @@ func _tick_creatures(_delta: float) -> void:
 			creature.brain.enabled = _bat_hunting(creature) \
 				and float(creature.get_meta("stun_left", 0.0)) <= 0.0
 			creature.set_meta("flight_height", Creature.bat_flight_height(creature.brain.enabled))
-			var ground_y: float = _terrain.height_at_fast(creature.global_position.x, creature.global_position.z)
+			var ground_y: float = HeightFast.height_at_fast(_terrain, creature.global_position.x, creature.global_position.z)
 			var want_y: float = ground_y + Creature.bat_flight_height(creature.brain.enabled)
 			creature.velocity.y = clampf((want_y - creature.global_position.y) * 2.0, -4.0, 4.0)
