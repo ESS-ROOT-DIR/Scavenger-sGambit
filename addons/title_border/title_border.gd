@@ -13,17 +13,25 @@ extends Control
 ## reads shipped 28, inset clamps inside the
 ## rect, NAN palette channels read shipped and
 ## palette channels clamp 0..1, in _draw.
+## Round 142: vars are Variant so sanitize sees
+## the junk before engine conversion (bool inset
+## read 1.0, junk palette name went black with an
+## engine error); junk inset reads shipped, named
+## palette colors land, junk palette shipped.
+## Round 181: string/container inset lands and
+## array/dict/wrapped palette colors land; bool
+## is not a number, junk inset/palette shipped.
 
-var inset := 28.0
-var gold := Color(0.92, 0.72, 0.28)
-var gold_dark := Color(0.55, 0.38, 0.12)
-var gold_light := Color(1.0, 0.88, 0.5)
-var leaf := Color(0.3, 0.62, 0.28)
-var leaf_dark := Color(0.16, 0.4, 0.18)
-var leaf_light := Color(0.55, 0.82, 0.4)
-var gem := Color(0.62, 0.3, 0.95)
-var gem_dark := Color(0.36, 0.14, 0.66)
-var gem_light := Color(0.85, 0.62, 1.0)
+var inset: Variant = 28.0
+var gold: Variant = Color(0.92, 0.72, 0.28)
+var gold_dark: Variant = Color(0.55, 0.38, 0.12)
+var gold_light: Variant = Color(1.0, 0.88, 0.5)
+var leaf: Variant = Color(0.3, 0.62, 0.28)
+var leaf_dark: Variant = Color(0.16, 0.4, 0.18)
+var leaf_light: Variant = Color(0.55, 0.82, 0.4)
+var gem: Variant = Color(0.62, 0.3, 0.95)
+var gem_dark: Variant = Color(0.36, 0.14, 0.66)
+var gem_light: Variant = Color(0.85, 0.62, 1.0)
 
 
 func _ready() -> void:
@@ -31,24 +39,135 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 
-static func _clean_color(c: Color,
+static func _key_name(k: Variant) -> String:
+	if typeof(k) in [TYPE_STRING, TYPE_STRING_NAME]:
+		return String(k).strip_edges().to_lower()
+	return ""
+
+
+static func _has_key(d: Dictionary, key: String) -> bool:
+	if d.has(key):
+		return true
+	for k in d:
+		if _key_name(k) == key:
+			return true
+	return false
+
+
+## Exact key first, then padded/cased twins: an exact
+## key never loses to its padded twin.
+static func _fetch(d: Dictionary, key: String,
+		fallback: Variant = null) -> Variant:
+	if d.has(key):
+		return d[key]
+	for k in d:
+		if _key_name(k) == key:
+			return d[k]
+	return fallback
+
+
+## String/container numerics land; bool is not a
+## number, junk reads NAN.
+static func _numv(v: Variant) -> float:
+	if typeof(v) == TYPE_BOOL:
+		return NAN
+	if typeof(v) == TYPE_INT:
+		return float(v)
+	if typeof(v) == TYPE_FLOAT:
+		return v
+	if typeof(v) in [TYPE_STRING, TYPE_STRING_NAME]:
+		var s := String(v).strip_edges()
+		if s.is_valid_float():
+			return s.to_float()
+		return NAN
+	if v is PackedFloat64Array \
+			or v is PackedFloat32Array \
+			or v is PackedInt64Array \
+			or v is PackedInt32Array:
+		return _numv(Array(v))
+	if v is Array and v.size() == 1:
+		return _numv(v[0])
+	if v is Dictionary:
+		for key in ["value", "count", "n", "amount",
+				"size", "px", "width", "height",
+				"inset", "gutter", "grabber",
+				"corner", "margin", "track_margin"]:
+			if _has_key(v, key):
+				return _numv(_fetch(v, key))
+	return NAN
+
+
+static func _chan(v: float, fb: float) -> float:
+	return clampf(v, 0.0, 1.0) if is_finite(v) else fb
+
+
+## Color passes (junk channel reads shipped, rest
+## clamp); named/hex/comma strings, channel arrays,
+## r/g/b/a dicts, and wrapped shapes land; junk
+## reads shipped.
+static func _colorv(raw: Variant,
 		fallback: Color) -> Color:
-	return Color(
-		clampf(c.r, 0.0, 1.0) if is_finite(c.r)
-			else fallback.r,
-		clampf(c.g, 0.0, 1.0) if is_finite(c.g)
-			else fallback.g,
-		clampf(c.b, 0.0, 1.0) if is_finite(c.b)
-			else fallback.b,
-		clampf(c.a, 0.0, 1.0) if is_finite(c.a)
-			else fallback.a)
-
-
+	if raw is Color:
+		var c: Color = raw
+		return Color(_chan(c.r, fallback.r),
+			_chan(c.g, fallback.g),
+			_chan(c.b, fallback.b),
+			_chan(c.a, fallback.a))
+	if typeof(raw) in [TYPE_STRING, TYPE_STRING_NAME]:
+		var s := String(raw).strip_edges()
+		if "," in s:
+			var parts := s.trim_prefix("(") \
+				.trim_suffix(")").split(",")
+			if parts.size() in [3, 4]:
+				return _colorv(Array(parts), fallback)
+			return fallback
+		return Color.from_string(s, fallback)
+	if raw is PackedFloat64Array \
+			or raw is PackedFloat32Array \
+			or raw is PackedInt64Array \
+			or raw is PackedInt32Array:
+		return _colorv(Array(raw), fallback)
+	if raw is Array:
+		if raw.size() == 1:
+			return _colorv(raw[0], fallback)
+		if raw.size() in [3, 4]:
+			var r := _numv(raw[0])
+			var g := _numv(raw[1])
+			var b := _numv(raw[2])
+			var a := _numv(raw[3]) \
+				if raw.size() == 4 else fallback.a
+			return _colorv(Color(
+				fallback.r if is_nan(r) else r,
+				fallback.g if is_nan(g) else g,
+				fallback.b if is_nan(b) else b,
+				fallback.a if is_nan(a) else a),
+				fallback)
+		return fallback
+	if raw is Dictionary:
+		if _has_key(raw, "r") or _has_key(raw, "g") \
+				or _has_key(raw, "b"):
+			return _colorv([
+				_fetch(raw, "r", fallback.r),
+				_fetch(raw, "g", fallback.g),
+				_fetch(raw, "b", fallback.b),
+				_fetch(raw, "a", fallback.a)], fallback)
+		for key in ["color", "value", "fill",
+				"track", "grabber"]:
+			if _has_key(raw, key):
+				return _colorv(_fetch(raw, key),
+					fallback)
+		if raw.size() == 1:
+			return _colorv(raw.values()[0], fallback)
+	return fallback
+static func _clean_color(raw: Variant,
+		fallback: Color) -> Color:
+	return _colorv(raw, fallback)
 func _sanitize() -> void:
 	var fit := maxf(0.0,
 		(minf(size.x, size.y) - 121.0) * 0.5)
-	inset = clampf(inset, 0.0, fit) \
-		if is_finite(inset) else minf(28.0, fit)
+	var inset_raw := _numv(inset)
+	inset = clampf(inset_raw, 0.0, fit) \
+		if is_finite(inset_raw) else minf(28.0, fit)
 	gold = _clean_color(gold, Color(0.92, 0.72, 0.28))
 	gold_dark = _clean_color(gold_dark,
 		Color(0.55, 0.38, 0.12))

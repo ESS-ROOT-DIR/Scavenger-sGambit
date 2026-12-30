@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round161 alignment slice one 2026-12-29",
+  "audited": "round162 alignment slice two 2026-12-29",
   "addons": {
     "ai": {
       "status": "diverged-debt",
@@ -314,9 +314,9 @@
       "vendored_from": ""
     },
     "skyhook_toolkit": {
-      "status": "diverged-debt",
-      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
-      "vendored_from": "8368daf"
+      "status": "identical",
+      "reason": "synced byte-identical round162 alignment slice two; catalog junk guards only, shipped defaults and call-site behavior pinned, title shot zero pixel drift",
+      "vendored_from": "b1d69a3"
     },
     "slope_plant": {
       "status": "diverged-approved",
@@ -339,9 +339,9 @@
       "vendored_from": ""
     },
     "talk_bubble": {
-      "status": "diverged-debt",
-      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
-      "vendored_from": "8368daf"
+      "status": "identical",
+      "reason": "synced byte-identical round162 alignment slice two; catalog junk guards only, shipped defaults and call-site behavior pinned, title shot zero pixel drift",
+      "vendored_from": "b1d69a3"
     },
     "team_synergy_toolkit": {
       "status": "game-only",
@@ -349,9 +349,9 @@
       "vendored_from": ""
     },
     "title_border": {
-      "status": "diverged-debt",
-      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
-      "vendored_from": "8368daf"
+      "status": "identical",
+      "reason": "synced byte-identical round162 alignment slice two; catalog junk guards only, shipped defaults and call-site behavior pinned, title shot zero pixel drift",
+      "vendored_from": "b1d69a3"
     },
     "transition_toolkit": {
       "status": "diverged-approved",

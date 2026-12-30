@@ -13,4 +13,9 @@
 # byte-identical, measured debt 49 to 46. Ratchet set at the
 # measured 46, may only fall from here; the rise from 41 is
 # catalog movement re-measured, never new consumer drift.
-46
+# Round162 alignment slice two: synced skyhook_toolkit,
+# talk_bubble, title_border byte-identical from clean
+# b1d69a3 (mirrors verified identical), checker measured
+# debt 46 to 43. Ratchet lowered to the measured 43,
+# may only fall from here.
+43

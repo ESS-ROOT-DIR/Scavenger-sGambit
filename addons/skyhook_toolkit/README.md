@@ -26,3 +26,13 @@ returns never spare, NAN origin/yaw picks nothing,
 junk ranges/cone read shipped or clamp, junk
 anchor inputs read zero/in-place and standoff/
 height clamp 0..100, so anchors stay finite.
+
+Round 141: skyhook junk values are inert
+(Variant entry points, bool/string tuning
+reads shipped, Vector2/int anchors land,
+junk candidates/friend inert).
+
+Round 180: skyhook junk second pass is inert
+(string/container yaw, ranges, cone, and
+anchor land, wrapped candidates/friend
+land, junk friend returns never spare).
