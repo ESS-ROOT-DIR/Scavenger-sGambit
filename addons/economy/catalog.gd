@@ -67,6 +67,10 @@ static func validate(currencies: Array, offers: Array, placements: Array) -> Arr
 		if placement_ids.has(str(p.id)):
 			errors.append("duplicate placement id '%s'" % p.id)
 		placement_ids[str(p.id)] = true
+		if str(p.context) in ["live_match", "match", "combat", "death", "solo_death", "gameplay"]:
+			errors.append("placement '%s' in forbidden context '%s'; ads live in calm contexts, never live match/death" % [p.id, p.context])
+		elif str(p.context) not in ["farm", "results", "hub", "menu", "shop"]:
+			errors.append("placement '%s' unknown context '%s'" % [p.id, p.context])
 		if int(p.daily_cap) <= 0:
 			errors.append("placement '%s' has no daily cap" % p.id)
 		if int(p.cooldown_sec) < 0:

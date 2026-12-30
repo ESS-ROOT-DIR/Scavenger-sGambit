@@ -11,23 +11,24 @@ extends RefCounted
 ##   row per paid grant. Item, cosmetic, unlock, slot, and boost
 ##   grants, dynamic reward payouts, and take_stock() are NOT
 ##   recorded, so flow_summary() sees currency flow only.
-## - A purchase validates grant shapes before spending, but it is
-##   not fully atomic: the price is spent before grants apply, a
-##   cap-clipped currency grant keeps the full price, and an offer
-##   with no grants or a negative price passes the gate.
-## - Real-money offers refuse purchase(). grant_paid() grants once
-##   per receipt id, but it never checks that the offer has an
-##   iap_sku, so any receipt id grants a free or currency offer.
-##   The caller must confirm the purchase and the sku itself.
-## - Reward claims are capped and cooled down per placement. An
-##   impression id grants once only when a non-empty ref is passed;
-##   an empty ref skips the once check, and receipts and impression
-##   ids share one namespace.
+## - A purchase validates the whole offer before spending:
+##   grants present and well-formed, price sane and in a known
+##   currency, one payment way only, and no currency grant that
+##   a balance cap would clip. Refusal leaves the wallet whole.
+## - Real-money offers refuse purchase(). grant_paid() requires
+##   an iap_sku offer and grants once per receipt id; receipts
+##   and ad impressions live in separate namespaces. The caller
+##   still confirms the purchase with the store itself.
+## - Reward claims require an impression id, are capped and
+##   cooled down per placement, and clock rollback refuses
+##   through ClaimGuard. No id, no pay: a claim that cannot be
+##   deduplicated does not grant.
 ## - Item grants land in stock; the game drains stock into the bag
 ##   with take_stock(), so a grant is never lost because nobody was
 ##   listening to a signal.
 
 const Grant := preload("res://addons/economy/grant.gd")
+const ClaimGuard := preload("res://addons/economy/claim_guard.gd")
 
 signal balance_changed(currency_id: String, balance: int)
 signal granted(grant: Dictionary, source: String)
@@ -41,6 +42,7 @@ var _boosts := {}       # boost id -> expiry unix time
 var _ledger: Array = [] # currency earn/spend rows plus zero iap rows, oldest first
 var _receipts := {}     # receipt/impression id -> true, granted once
 var _claims := {}       # placement id -> {"day": String, "count": int, "last": int}
+var _guard: RefCounted = ClaimGuard.new()  # rollback + idempotency authority
 var _seq := 0
 
 func setup(currencies: Array) -> void:
@@ -143,19 +145,21 @@ func purchase(offer: Resource, now: int = 0) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 ## Grant an offer the caller says Play Billing confirmed. There is
-## no billing caller yet, and this never checks offer.iap_sku: any
-## fresh receipt id grants any offer, including a free one. The
-## receipt id makes it idempotent: a redelivered or replayed receipt
-## grants nothing the second time.
+## no billing caller yet. The offer must carry an iap_sku, and the
+## receipt id makes it idempotent: a redelivered or replayed
+## receipt grants nothing the second time.
 func grant_paid(offer: Resource, receipt_id: String, now: int = 0) -> Dictionary:
 	if receipt_id == "":
 		return {"ok": false, "reason": "no receipt id"}
-	if _receipts.has(receipt_id):
+	if offer == null or str(offer.iap_sku) == "":
+		return {"ok": false, "reason": "not a real-money offer"}
+	var key := "receipt:" + receipt_id
+	if _receipts.has(key):
 		return {"ok": false, "reason": "receipt already granted"}
 	var gate := _offer_gate(offer)
 	if gate != "":
 		return {"ok": false, "reason": gate}
-	_receipts[receipt_id] = true
+	_receipts[key] = true
 	_record("iap", "iap", "", 0, receipt_id)
 	_apply_offer(offer, "iap", now)
 	return {"ok": true, "reason": ""}
@@ -166,48 +170,69 @@ func grant_paid(offer: Resource, receipt_id: String, now: int = 0) -> Dictionary
 ## A dynamic placement (empty grant) passes the gate and records the
 ## claim; the game then pays its computed amount via earn().
 func claim_reward(placement: Resource, day_key: String, now: int, ref: String = "") -> Dictionary:
-	if ref != "" and _receipts.has(ref):
-		return {"ok": false, "reason": "impression already granted"}
-	if int(placement.daily_cap) <= 0:
-		return {"ok": false, "reason": "placement disabled"}
-	var claim: Dictionary = _claims.get(placement.id, {"day": "", "count": 0, "last": 0})
-	if str(claim["day"]) != day_key:
-		claim = {"day": day_key, "count": 0, "last": int(claim["last"])}
-	if int(claim["count"]) >= int(placement.daily_cap):
-		return {"ok": false, "reason": "daily cap reached"}
-	if now - int(claim["last"]) < int(placement.cooldown_sec) and int(claim["last"]) > 0:
-		return {"ok": false, "reason": "cooldown"}
-	var grant: Dictionary = placement.grant
+	if placement == null:
+		return {"ok": false, "reason": "no placement"}
+	if ref == "":
+		return {"ok": false, "reason": "no impression id; a claim that cannot be deduplicated does not pay"}
+	var grant: Dictionary = placement.grant if placement.grant is Dictionary else {}
 	if not grant.is_empty():
 		var why := Grant.validate(grant, _currencies.keys())
 		if why != "":
 			return {"ok": false, "reason": why}
-	claim["count"] = int(claim["count"]) + 1
-	claim["last"] = now
-	_claims[placement.id] = claim
-	if ref != "":
-		_receipts[ref] = true
+		if str(grant.get("kind", "")) == "currency" and _cap_would_clip(str(grant["id"]), int(grant.get("amount", 0))):
+			return {"ok": false, "reason": "balance cap would clip the reward"}
+	var verdict: Dictionary = _guard.try_claim(str(placement.id),
+		"impression:" + ref, day_key, now, int(placement.daily_cap),
+		int(placement.cooldown_sec))
+	if not bool(verdict.get("ok", false)):
+		return verdict
+	_claims[placement.id] = {"day": day_key,
+		"count": int(placement.daily_cap) - int(verdict.get("claims_left", 0)),
+		"last": now}
+	_receipts["impression:" + ref] = true
 	if not grant.is_empty():
 		_apply_grant(grant, "ad", now)
 	return {"ok": true, "reason": ""}
 
+
 ## Claims left today on a placement, for honest button labels
 ## ("+5 Gems, 2 left today" beats a button that silently dies).
 func claims_left(placement: Resource, day_key: String) -> int:
+	var left: int = _guard.claims_left(str(placement.id), day_key,
+		int(placement.daily_cap))
 	var claim: Dictionary = _claims.get(placement.id, {"day": "", "count": 0})
-	if str(claim["day"]) != day_key:
-		return int(placement.daily_cap)
-	return maxi(0, int(placement.daily_cap) - int(claim["count"]))
+	if str(claim["day"]) == day_key:
+		left = mini(left, maxi(0, int(placement.daily_cap) - int(claim["count"])))
+	return left
+
+func _cap_would_clip(currency_id: String, amount: int) -> bool:
+	if not _currencies.has(currency_id):
+		return true
+	var cap := int(_currencies[currency_id].max_balance)
+	return cap > 0 and balance(currency_id) + amount > cap
+
 
 func _offer_gate(offer: Resource) -> String:
 	if offer == null or str(offer.id) == "":
 		return "no offer"
 	if bool(offer.one_time) and owned(str(offer.id)) > 0:
 		return "already owned"
+	if not (offer.grants is Array) or offer.grants.is_empty():
+		return "offer grants nothing"
+	if int(offer.price_amount) < 0:
+		return "negative price"
+	if int(offer.price_amount) > 0 and str(offer.price_currency) not in _currencies:
+		return "unknown price currency"
+	if int(offer.price_amount) > 0 and str(offer.iap_sku) != "":
+		return "offer is priced both ways"
 	for g in offer.grants:
+		if not (g is Dictionary):
+			return "malformed grant"
 		var why := Grant.validate(g, _currencies.keys())
 		if why != "":
 			return why
+		if str(g.get("kind", "")) == "currency" and _cap_would_clip(str(g["id"]), int(g.get("amount", 0))):
+			return "balance cap would clip a grant"
 	return ""
 
 func _apply_offer(offer: Resource, source: String, now: int) -> void:
@@ -246,21 +271,36 @@ func to_dict() -> Dictionary:
 		"owned": _owned.duplicate(), "stock": _stock.duplicate(),
 		"boosts": _boosts.duplicate(), "ledger": _ledger.duplicate(true),
 		"receipts": _receipts.keys(), "claims": _claims.duplicate(true),
+		"claim_guard": _guard.to_dict(),
 		"seq": _seq}
 
 func from_dict(data: Dictionary) -> void:
 	if int(data.get("version", 0)) != 1:
 		return
-	_balances = (data.get("balances", {}) as Dictionary).duplicate()
-	_owned = (data.get("owned", {}) as Dictionary).duplicate()
-	_stock = (data.get("stock", {}) as Dictionary).duplicate()
-	_boosts = (data.get("boosts", {}) as Dictionary).duplicate()
-	_ledger = (data.get("ledger", []) as Array).duplicate(true)
-	_claims = (data.get("claims", {}) as Dictionary).duplicate(true)
-	_seq = int(data.get("seq", _ledger.size()))
+	_balances = _int_dict(data.get("balances", {}))
+	_owned = _int_dict(data.get("owned", {}))
+	_stock = _int_dict(data.get("stock", {}))
+	_boosts = _int_dict(data.get("boosts", {}))
+	_ledger = (data.get("ledger", []) as Array).duplicate(true) \
+		if data.get("ledger", []) is Array else []
 	_receipts.clear()
-	for r in data.get("receipts", []):
-		_receipts[str(r)] = true
-	for id in _currencies:
-		if not _balances.has(id):
-			_balances[id] = 0
+	if data.get("receipts", []) is Array:
+		for r in data["receipts"]:
+			# Legacy un-namespaced ids stay honored as both kinds.
+			_receipts[str(r)] = true
+			_receipts["receipt:" + str(r)] = true
+			_receipts["impression:" + str(r)] = true
+	_claims = (data.get("claims", {}) as Dictionary).duplicate(true) \
+		if data.get("claims", {}) is Dictionary else {}
+	if data.get("claim_guard") is Dictionary:
+		_guard.from_dict(data["claim_guard"])
+	_seq = int(data.get("seq", _ledger.size()))
+
+
+static func _int_dict(raw: Variant) -> Dictionary:
+	var out := {}
+	if raw is Dictionary:
+		for k in raw:
+			if raw[k] is int or raw[k] is float:
+				out[str(k)] = int(raw[k])
+	return out

@@ -206,19 +206,20 @@ func _init() -> void:
 		and SaveClean.count_map({"a": 3}) == {"a": 3}
 		and SaveClean.string_list(["a", "a"]) == ["a"])
 
-	# Dormant: five dead-preload modules parked, dead
+	# Dormant: four dead-preload modules parked, dead
 	# preload consts gone from shipped callers.
+	# Round179 revived addons/economy/grant.gd with
+	# the economy sync and hub adapter caller.
 	var registry := FileAccess.get_file_as_string(
 		"res://docs/DORMANT_QUARANTINE.md")
 	var parked := ["game/pond_hud.gd", "game/hero_level_gates.gd",
-		"addons/draft/draft.gd", "addons/ui/item_icon.gd",
-		"addons/economy/grant.gd"]
+		"addons/draft/draft.gd", "addons/ui/item_icon.gd"]
 	var all_parked := true
 	for path in parked:
 		if registry.find("| `" + path + "`") == -1:
 			all_parked = false
-	check("dormant: five modules registered parked",
-		all_parked and registry.count("| `") == 59,
+	check("dormant: four modules registered parked",
+		all_parked and registry.count("| `") == 53,
 		registry.count("| `"))
 	var presets := FileAccess.get_file_as_string(
 		"res://export_presets.cfg")
@@ -226,7 +227,7 @@ func _init() -> void:
 	for path in parked:
 		if presets.count(path + "*") < 3:
 			excluded = false
-	check("dormant: five excluded from every preset", excluded)
+	check("dormant: four excluded from every preset", excluded)
 	var farm_src := FileAccess.get_file_as_string(
 		"res://game/farm.gd")
 	var main_src := FileAccess.get_file_as_string(

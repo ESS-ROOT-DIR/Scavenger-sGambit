@@ -9,7 +9,11 @@ extends Control
 ## re-applies InputCompliance.apply_all on changed and closed,
 ## so new bindings are live before the player leaves settings.
 ## Only one tab is visible at a time; nothing underneath the
-## open panel may be hit.
+## open panel may be hit. Round179: catalog controls_panel
+## omitted (two tabs, no touch surface); this composer is
+## the shipped adapter over catalog keyboard/gamepad
+## panels, with catalog junk guards: bind/open/tab before
+## _ready is honoured once ready, junk tab reads keyboard.
 
 signal closed
 signal changed
@@ -27,10 +31,14 @@ var _tab_keyboard: Button
 var _tab_gamepad: Button
 var _tab_touch: Button
 var _tab: String = "keyboard"
+var _bindings: Resource
+var _pad: RefCounted
+var _bound := false
+var _opened := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	visible = false
+	visible = _opened
 	_keyboard = BindingsUI.new()
 	_keyboard.name = "KeyboardBindings"
 	add_child(_keyboard)
@@ -74,40 +82,61 @@ func _ready() -> void:
 	_tab_touch.custom_minimum_size = Vector2(180, 56)
 	_tab_touch.pressed.connect(func() -> void: show_tab("touch"))
 	tabs.add_child(_tab_touch)
+	if _bound:
+		_keyboard.bind(_bindings)
+		_gamepad.bind(_pad)
+		_touch.bind(_touch_cfg)
+	if _opened:
+		show_tab(_tab)
 
 func bind(bindings: Resource, pad: RefCounted,
 		touch_cfg: RefCounted = null) -> void:
-	_keyboard.bind(bindings)
-	_gamepad.bind(pad)
+	_bindings = bindings
+	_pad = pad
+	_bound = true
 	_touch_cfg = touch_cfg if touch_cfg != null \
 		else TouchConfig.load_config()
-	_touch.bind(_touch_cfg)
+	if _keyboard != null:
+		_keyboard.bind(bindings)
+	if _gamepad != null:
+		_gamepad.bind(pad)
+	if _touch != null:
+		_touch.bind(_touch_cfg)
 
 func open() -> void:
+	_opened = true
 	visible = true
 	show_tab(_tab)
 
 func close() -> void:
+	_opened = false
 	visible = false
-	_keyboard.visible = false
-	_gamepad.visible = false
-	_touch.visible = false
+	if _keyboard != null:
+		_keyboard.visible = false
+	if _gamepad != null:
+		_gamepad.visible = false
+	if _touch != null:
+		_touch.visible = false
 	closed.emit()
 
 func show_tab(tab: String) -> void:
-	_tab = tab
-	_keyboard.visible = tab == "keyboard"
-	_gamepad.visible = tab == "gamepad"
-	_touch.visible = tab == "touch"
-	if tab == "keyboard":
+	_tab = tab if tab in ["keyboard", "gamepad",
+		"touch"] else "keyboard"
+	if _keyboard == null or _gamepad == null \
+			or _touch == null:
+		return
+	_keyboard.visible = _tab == "keyboard"
+	_gamepad.visible = _tab == "gamepad"
+	_touch.visible = _tab == "touch"
+	if _tab == "keyboard":
 		_keyboard.open()
-	elif tab == "gamepad":
+	elif _tab == "gamepad":
 		_gamepad.open()
 	else:
 		_touch.open()
-	_tab_keyboard.disabled = tab == "keyboard"
-	_tab_gamepad.disabled = tab == "gamepad"
-	_tab_touch.disabled = tab == "touch"
+	_tab_keyboard.disabled = _tab == "keyboard"
+	_tab_gamepad.disabled = _tab == "gamepad"
+	_tab_touch.disabled = _tab == "touch"
 
 func current_tab() -> String:
 	return _tab

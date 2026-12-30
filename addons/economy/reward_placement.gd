@@ -12,7 +12,8 @@ extends Resource
 ## results-screen "double your haul" is the example).
 
 @export var id := "placement"
-@export var context := "menu"       ## where it may appear: menu, results, shop, solo_death
+@export var context := "menu"       ## where it may appear: farm, results, hub, menu, shop; never live match/death
 @export var grant: Dictionary = {}  ## {} = dynamic amount, game pays after the claim gate
+@export var reward_label := ""      ## exact reward stated before tap; required when grant is dynamic
 @export var daily_cap := 3          ## claims per local day; 0 or less disables the placement in Wallet, and catalog validation rejects it
 @export var cooldown_sec := 3600    ## minimum seconds between claims

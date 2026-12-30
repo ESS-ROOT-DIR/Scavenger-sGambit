@@ -887,3 +887,6 @@ tests/round178_cooking_shot.gd	shot	60	0	eyes
 tests/test_round178_held_weapon.gd	pin	180	19	headless pin
 tests/round178_held_shot.gd	shot	60	0	eyes
 tests/test_inventory_round178.gd	pin	180	19	headless pin
+tests/test_round179_economy.gd	pin	180	36	headless pin
+tests/test_round179_input.gd	pin	180	36	headless pin
+tests/round179_bindings_shot.gd	shot	60	0	eyes

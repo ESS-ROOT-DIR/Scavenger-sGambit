@@ -2472,7 +2472,7 @@ func _test_rival_procs_heirlooms_safe_dormant() -> void:
 		"res://game/touch_controls.gd")
 	check("safe area wired dormant quarantine registered",
 		"SafeAreaCluster.anchored_buttons" in touch_text
-		and registry.count("| `") == 59)
+		and registry.count("| `") == 53)
 
 func _test_doc_alignment() -> void:
 	# Doc sweep: shipped-game docs, historical docs marked.

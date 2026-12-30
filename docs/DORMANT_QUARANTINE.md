@@ -46,16 +46,16 @@ modules kept with their pins (60 modules). Round
 twenty-six revived `game/crop_progression.gd` by the
 rule: meta.gd save-clean whitelists call crop_kinds()
 live, so registry row and export excludes came out in
-the same landing (59 modules).
+the same landing (59 modules). Round179 revived the
+six addons/economy modules by the rule: catalog synced
+byte-identical plus claim_guard, hub Gem Store calls
+game/economy_adapter.gd live, so registry rows and
+export excludes came out in the same landing
+(53 modules).
 
 | Module | Lines |
 | --- | --- |
 | `addons/anim/capsule_anim.gd` | 49 |
-| `addons/economy/catalog.gd` | 80 |
-| `addons/economy/currency.gd` | 16 |
-| `addons/economy/offer.gd` | 27 |
-| `addons/economy/reward_placement.gd` | 18 |
-| `addons/economy/wallet.gd` | 266 |
 | `addons/quest/interaction.gd` | 41 |
 | `addons/services/leaderboard.gd` | 42 |
 | `addons/ui/death_screen.gd` | 82 |
@@ -105,7 +105,6 @@ the same landing (59 modules).
 | `game/visit_weather.gd` | 73 |
 | `game/weekly_season_reset.gd` | 69 |
 | `addons/draft/draft.gd` | 73 |
-| `addons/economy/grant.gd` | 48 |
 | `addons/ui/item_icon.gd` | 38 |
 | `game/hero_level_gates.gd` | 94 |
 | `game/pond_hud.gd` | 94 |

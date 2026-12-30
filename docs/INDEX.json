@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1899,
+ "file_count": 1911,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 63350,
-   "bytes": 1825169
+   "lines": 64389,
+   "bytes": 1856945
   },
   {
    "path": "INDEX.md",
@@ -50,13 +50,13 @@
    "path": "export_presets.cfg",
    "kind": "cfg",
    "lines": 113,
-   "bytes": 7877
+   "bytes": 7376
   },
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 63350,
-   "bytes": 1825169
+   "lines": 64389,
+   "bytes": 1856945
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 26775
+   "bytes": 27029
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -169,8 +169,8 @@
   {
    "path": "docs/DORMANT_QUARANTINE.md",
    "kind": "md",
-   "lines": 111,
-   "bytes": 4357,
+   "lines": 110,
+   "bytes": 4368,
    "headings": [
     "Dormant module quarantine"
    ],
@@ -1293,6 +1293,19 @@
     "Phone verdict owed"
    ],
    "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline f9b12c6. Slices one to seventeen landed at debt 5. This slice is duplicate invented tools cooking_stations, held_weapon, inventory. Cooking and held weapon synced byte-identical from clean b1d69a3, plugin shells gained, consumer script uids kept. Inventory shared files were already byte-identical"
+  },
+  {
+   "path": "docs/GAPS_ROUND179.md",
+   "kind": "md",
+   "lines": 50,
+   "bytes": 2500,
+   "headings": [
+    "Round 179: alignment slice nineteen, final (economy + input)",
+    "Economy",
+    "Input",
+    "Proof"
+   ],
+   "doc": "Baseline c87ecb4. Debt 2 to 0. Identical 38, diverged-approved 27, diverged-debt 0, game-only-approved 11, unapproved 0, missing 44. Ratchet 0. Alignment watchdog completion condition met: debt zero with zero unapproved."
   },
   {
    "path": "docs/GAPS_ROUND18.md",
@@ -2429,8 +2442,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 63350,
-   "bytes": 1825169
+   "lines": 64389,
+   "bytes": 1856945
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -5356,57 +5369,57 @@
   {
    "path": "game/controls_panel.gd",
    "kind": "gd",
-   "lines": 132,
-   "bytes": 4131,
+   "lines": 161,
+   "bytes": 4960,
    "functions": [
     {
      "name": "_ready",
-     "line": 31,
+     "line": 39,
      "args": ""
     },
     {
      "name": "open",
-     "line": 86,
+     "line": 106,
      "args": ""
     },
     {
      "name": "close",
-     "line": 90,
+     "line": 111,
      "args": ""
     },
     {
      "name": "show_tab",
-     "line": 97,
+     "line": 122,
      "args": "tab: String"
     },
     {
      "name": "current_tab",
-     "line": 112,
+     "line": 141,
      "args": ""
     },
     {
      "name": "gamepad_ui",
-     "line": 115,
+     "line": 144,
      "args": ""
     },
     {
      "name": "keyboard_ui",
-     "line": 118,
+     "line": 147,
      "args": ""
     },
     {
      "name": "touch_ui",
-     "line": 121,
+     "line": 150,
      "args": ""
     },
     {
      "name": "touch_config",
-     "line": 124,
+     "line": 153,
      "args": ""
     },
     {
      "name": "_on_panel_closed",
-     "line": 127,
+     "line": 156,
      "args": ""
     }
    ],
@@ -5428,7 +5441,7 @@
     "res://game/touch_controls_config.gd"
    ],
    "extends": "Control",
-   "doc": "The Controls surface: Hero BindingsUI (keyboard, ESDF primary), GamepadBindingsUI (pad remap), and TouchBindingsUI (preset/size/opacity) behind three tabs, one open()/close() for both settings surfaces (title/hub settings scene and the in-match HUD settings panel). bind(bindings, pad). Keyboard rebinds save inside BindingsUI; pad changes emit changed. Either way the caller re-applies InputCompliance.apply_all on changed and closed, so new bindings are live before the player leaves settings. Only one tab is visible at a time; nothing underneath the open panel may be hit."
+   "doc": "The Controls surface: Hero BindingsUI (keyboard, ESDF primary), GamepadBindingsUI (pad remap), and TouchBindingsUI (preset/size/opacity) behind three tabs, one open()/close() for both settings surfaces (title/hub settings scene and the in-match HUD settings panel). bind(bindings, pad). Keyboard rebinds save inside BindingsUI; pad changes emit changed. Either way the caller re-applies InputCompliance.apply_all on changed and closed, so new bindings are live before the player leaves settings. Only one tab is visible at a time; nothing underneath the open panel may be hit. Round179: catalog controls_panel omitted (two tabs, no touch surface); this composer is the shipped adapter over catalog keyboard/gamepad panels, with catalog junk guards: bind/open/tab before _ready is honoured once ready, junk tab reads keyboard."
   },
   {
    "path": "game/cooking_stations_adapter.gd",
@@ -5898,6 +5911,61 @@
    ],
    "extends": "RefCounted",
    "doc": "Difficulty select rows, display data only. Single source: tiers/gates from difficulty_gates, archetype pairs derived from archetype_unlocks feat data (Micheal 2026-12-15 21:48: Climber purchasable Normal, Bomber/Mage beat Hard, Healer/ Phantom beat Hell, Monk + Starfall beat Nightmare, top two melee/caster), featured act from season_clock. No numbers restated. Archetypes whose feat is beating this tier, derived live from archetype_unlocks so a gate ruling moves rows automatically."
+  },
+  {
+   "path": "game/economy_adapter.gd",
+   "kind": "gd",
+   "lines": 231,
+   "bytes": 8096,
+   "functions": [
+    {
+     "name": "currency_resources",
+     "line": 133,
+     "args": "",
+     "doc": "Shipped currencies as catalog data. Gems are the only purchasable currency; shards are earned and never sold; no balance cap eats a purchase."
+    },
+    {
+     "name": "offer_resources",
+     "line": 155,
+     "args": "",
+     "doc": "Shipped cash offers as catalog data: one-time, real-money sku per product, no currency price. Grants carry the money and unlock facts; bundle entitlements catalog kinds cannot express (nemesis threshold, weekly friend, Endless tier) stay meta law, applied only by its verified purchase callback."
+    },
+    {
+     "name": "placement_resources",
+     "line": 194,
+     "args": "",
+     "doc": "Shipped ad placements as catalog data, read from the ad_rewards table so amounts, caps, cooldowns, and contexts cannot drift. reward_label is the exact shipped button deal, stated before the tap."
+    },
+    {
+     "name": "catalog_errors",
+     "line": 229,
+     "args": "",
+     "doc": "Catalog validation over the shipped tables. The seven known divergences in the header are the whole list; anything else here is real drift."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Meta",
+    "AdRewards",
+    "Catalog",
+    "CurrencyRes",
+    "OfferRes",
+    "PlacementRes",
+    "Wallet",
+    "PRODUCTS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/economy/catalog.gd",
+    "res://addons/economy/currency.gd",
+    "res://addons/economy/offer.gd",
+    "res://addons/economy/reward_placement.gd",
+    "res://addons/economy/wallet.gd",
+    "res://game/ad_rewards.gd",
+    "res://game/meta.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Economy adapter (round179 alignment): the catalog economy files are synced byte-identical; this named adapter outside addons/economy owns the shipped tables and seams so the hub Gem Store keeps the shipped API and numbers exact. Meta still owns entitlements, balances, weekly reset, and manual selling; ad_rewards still owns the claim gate. Nothing here grants, charges, or pays: billing and ads are unwired, the placeholder refuses through the catalog wallet gate and grants nothing.  Money law exact, no unit changes: bundle $9.99 tentative (+2000 shards, +500 gems), starter pack $0.99 first week then $1.99, Remove Ads $4.99, gem store held in release while unwired, manual sell only with no auto-sell, shards bank instantly and clear on the weekly reset that rerolls friendships and nemesis while the rest accumulates, ads player-tapped with the exact reward stated first and a watched reward never cheated. Prices read from meta constants, never copied here.  Catalog-only decisions, exact reasons: - claim_guard.gd brought: the synced wallet preloads it, byte-identical wallet cannot parse without it, and the wallet gate below exercises its idempotency, cap, and rollback law. - economy_audit"
   },
   {
    "path": "game/endless_gifts.gd",
@@ -9834,177 +9902,94 @@
   {
    "path": "game/gamepad_bindings_ui.gd",
    "kind": "gd",
-   "lines": 283,
-   "bytes": 8860,
+   "lines": 40,
+   "bytes": 1324,
    "functions": [
     {
-     "name": "_ready",
-     "line": 42,
-     "args": ""
-    },
-    {
-     "name": "bind",
-     "line": 116,
-     "args": "pad: RefCounted"
-    },
-    {
-     "name": "open",
-     "line": 120,
-     "args": ""
-    },
-    {
-     "name": "close",
-     "line": 124,
-     "args": ""
-    },
-    {
-     "name": "waiting_action",
-     "line": 130,
-     "args": ""
-    },
-    {
-     "name": "feedback_text",
-     "line": 133,
-     "args": ""
-    },
-    {
      "name": "start_capture",
-     "line": 136,
+     "line": 16,
      "args": "action: String"
     },
     {
-     "name": "cancel_capture",
-     "line": 146,
-     "args": "",
-     "doc": "Cancel leaves the mapping exactly as it was. No save, no changed signal."
-    },
-    {
-     "name": "reset_defaults",
-     "line": 154,
-     "args": ""
-    },
-    {
-     "name": "_confirm_swap",
-     "line": 167,
-     "args": ""
-    },
-    {
-     "name": "_accept",
-     "line": 176,
-     "args": "result: Dictionary"
-    },
-    {
-     "name": "_on_deadzone_changed",
-     "line": 182,
-     "args": "value: float"
-    },
-    {
-     "name": "_input",
-     "line": 189,
-     "args": "event: InputEvent"
-    },
-    {
-     "name": "_control_for_button",
-     "line": 223,
-     "args": "button_index: int"
-    },
-    {
-     "name": "_control_for_axis",
-     "line": 229,
-     "args": "axis: int"
-    },
-    {
      "name": "_refresh",
-     "line": 235,
+     "line": 21,
      "args": ""
     },
     {
      "name": "_apply_scale",
-     "line": 258,
-     "args": ""
-    },
-    {
-     "name": "_fit_panel",
-     "line": 273,
-     "args": "vp: Vector2, f: float"
-    }
-   ],
-   "signals": [
-    "closed",
-    "changed"
-   ],
-   "consts": [
-    "GamepadLayout",
-    "InputCompliance",
-    "FatScrollbar",
-    "FatSlider",
-    "CONTROL_NAMES"
-   ],
-   "exports": [],
-   "refs": [
-    "res://addons/fat_scrollbar/fat_scrollbar.gd",
-    "res://addons/fat_slider/fat_slider.gd",
-    "res://game/gamepad_layout.gd",
-    "res://game/input_compliance.gd"
-   ],
-   "extends": "Control",
-   "doc": "The gamepad remap panel, Hero BindingsUI pattern: bind(pad), open(), close(), one row per action with its current control. Tap a control button, press a pad button (or pull a trigger) to remap. Capture cancels with Esc or the Cancel button and leaves the mapping untouched. A control already driving another action refuses plainly and offers Swap; nothing changes until Swap is tapped. Every accepted change saves user://gamepad.json at once and emits changed so the caller re-applies InputMap live. Defaults restores GamepadLayout defaults (bindings and deadzone) and saves."
-  },
-  {
-   "path": "game/gamepad_layout.gd",
-   "kind": "gd",
-   "lines": 183,
-   "bytes": 7260,
-   "functions": [
-    {
-     "name": "_init",
-     "line": 70,
-     "args": ""
-    },
-    {
-     "name": "move_vector",
-     "line": 85,
-     "args": "stick: Vector2"
-    },
-    {
-     "name": "look_vector",
-     "line": 88,
-     "args": "stick: Vector2"
-    },
-    {
-     "name": "set_deadzone",
-     "line": 91,
-     "args": "inner: float, outer: float, exponent: float"
-    },
-    {
-     "name": "control_for",
-     "line": 98,
-     "args": "action: String"
-    },
-    {
-     "name": "action_for",
-     "line": 101,
-     "args": "control: String"
-    },
-    {
-     "name": "reset_bindings",
-     "line": 141,
-     "args": ""
-    },
-    {
-     "name": "to_dict",
-     "line": 147,
-     "args": ""
-    },
-    {
-     "name": "from_dict",
-     "line": 155,
-     "args": "data: Variant",
-     "doc": "Load saved bindings, sanitizing: unknown actions/controls drop to defaults, duplicate controls keep the first action in ACTIONS order and reset the rest, deadzone clamps sane."
+     "line": 33,
+     "args": "",
+     "doc": "Catalog dropped the shipped slider sizing; restore 240f x 56f so the deadzone row keeps its shipped height at every scale."
     }
    ],
    "signals": [],
    "consts": [
+    "Adapter",
+    "ShippedUiScale"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/ui_scale/ui_scale.gd",
+    "res://game/input_adapter.gd"
+   ],
+   "doc": "Shipped gamepad remap surface over catalog panel (round179): catalog junk guards land (null/impostor bind unbinds and disarms, pre-ready bind/open honoured, NAN deadzone reads default); shipped nine rows and deadzone slider size stay exact via game/input_adapter.gd. Catalog hotbar rows are hidden and hotbar capture refused, so the player surface is the shipped nine."
+  },
+  {
+   "path": "game/gamepad_layout.gd",
+   "kind": "gd",
+   "lines": 185,
+   "bytes": 5605,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 88,
+     "args": ""
+    },
+    {
+     "name": "_prune",
+     "line": 91,
+     "args": ""
+    },
+    {
+     "name": "move_vector",
+     "line": 100,
+     "args": "stick: Vector2"
+    },
+    {
+     "name": "look_vector",
+     "line": 103,
+     "args": "stick: Vector2"
+    },
+    {
+     "name": "control_for",
+     "line": 110,
+     "args": "action: String"
+    },
+    {
+     "name": "action_for",
+     "line": 115,
+     "args": "control: String"
+    },
+    {
+     "name": "reset_bindings",
+     "line": 171,
+     "args": ""
+    },
+    {
+     "name": "to_dict",
+     "line": 175,
+     "args": ""
+    },
+    {
+     "name": "from_dict",
+     "line": 180,
+     "args": "data: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "CatalogPad",
+    "Adapter",
     "BUTTON_INDEX",
     "AXIS_INDEX",
     "CONTROLS",
@@ -10017,9 +10002,12 @@
     "CURVE_DEFAULT"
    ],
    "exports": [],
-   "refs": [],
+   "refs": [
+    "res://addons/input/gamepad_layout.gd",
+    "res://game/input_adapter.gd"
+   ],
    "extends": "RefCounted",
-   "doc": "Gamepad mapping, pure: no nodes, no InputMap edits. Default pad bindings as data matching existing actions, ESDF keyboard parity table, remap outcomes the caller applies, and the move-stick deadzone curve.  Shipped keyboard, checked read-only in main.gd _ensure_input_actions: move ESDF with WASD/arrows fallback, jump Space, dash Shift, interact G, craft C, attack R. No weapon cycle: always-best is the law. FLAGS: S is bound to both move_back and move_left in shipped code; bag/pause/skills/shards have no keyboard action yet (touch only), so their parity keys below are proposed, marked so. No shipped gamepad bindings exist; these defaults are new data for the caller to apply to InputMap.  Control names are Godot joypad vocabulary; BUTTON_INDEX and AXIS_INDEX give the caller the engine constants as data. action -> default pad control. Farm reads attack as Use, craft as Bag, same aliasing as the touch farm profile. Menu context reuses face buttons; conflicts only count within a context. ESDF parity: shipped keys verbatim, proposed marked."
+   "doc": "Shipped gamepad surface over catalog addons/input/gamepad_layout.gd (round179): catalog deadzone curve, junk sanitizing, and load guards land; shipped nine actions, ESDF parity table, defaults, and no-hotbar law stay exact via game/input_adapter.gd. Catalog hotbar_prev/hotbar_next are pruned at every boundary, so lb/rb stay free controls a shipped remap may take. ESDF parity: shipped keys verbatim, proposed marked."
   },
   {
    "path": "game/gear_affixes.gd",
@@ -10477,263 +10465,263 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 1832,
-   "bytes": 66496,
+   "lines": 1834,
+   "bytes": 66572,
    "functions": [
     {
      "name": "_notification",
-     "line": 68,
+     "line": 70,
      "args": "what: int"
     },
     {
      "name": "_ready",
-     "line": 87,
+     "line": 89,
      "args": ""
     },
     {
      "name": "_profile_state_text",
-     "line": 131,
+     "line": 133,
      "args": "signed_in: bool",
      "doc": "Shipped profile line, byte-exact: the catalog gate takes caller texts so no game name bakes into the addon (round164 sync)."
     },
     {
      "name": "_label",
-     "line": 140,
+     "line": 142,
      "args": "text: String, size: int, color: Color"
     },
     {
      "name": "_build_profile_panel",
-     "line": 150,
+     "line": 152,
      "args": "meta, tier: int, season: Dictionary"
     },
     {
      "name": "_process",
-     "line": 345,
+     "line": 347,
      "args": "delta: float",
      "doc": "Farm panel stays live on the main page: game clock, weather, mail, and buff clocks tick every second."
     },
     {
      "name": "_refresh_farm_panel",
-     "line": 355,
+     "line": 357,
      "args": ""
     },
     {
      "name": "_build_buttons",
-     "line": 365,
+     "line": 367,
      "args": ""
     },
     {
      "name": "_relic_title",
-     "line": 503,
+     "line": 505,
      "args": "relic_id: String",
      "doc": "Classes (Micheal 2026-12-18): stats per class, damage / healing / kills / deaths, relic equipped (the prestige kept relic for that character). Sexy cards, portrait, gold on purple, no zero-clutter rows: a class never played reads plainly as untouched. Cards are not visible until the class is owned."
     },
     {
      "name": "_toggle_classes",
-     "line": 511,
+     "line": 513,
      "args": ""
     },
     {
      "name": "_fit_panel",
-     "line": 540,
+     "line": 542,
      "args": "panel: PanelContainer",
      "doc": "Classes panel fully on screen (Micheal 2026-12-20): clamp to the viewport with a safe margin whatever the phone aspect; content scrolls inside."
     },
     {
      "name": "_fit_classes_panel",
-     "line": 557,
+     "line": 559,
      "args": ""
     },
     {
      "name": "_refresh_classes",
-     "line": 560,
+     "line": 562,
      "args": ""
     },
     {
      "name": "_prestige_locked",
-     "line": 617,
+     "line": 619,
      "args": "",
      "doc": "Rivals (Micheal 2026-12-20 04:27): button under Classes, active rivals and their stats in meta.rival_state. Table cards, farm stock useful: share, trade, or raid once per rival per real day. Prestige lock landed 2026-12-22 on his word: lock icon and gate panel until the Nightmare Nemesis win. Person"
     },
     {
      "name": "_set_button_lock",
-     "line": 622,
+     "line": 624,
      "args": "b: Button, locked: bool"
     },
     {
      "name": "_refresh_hub_buttons",
-     "line": 644,
+     "line": 646,
      "args": ""
     },
     {
      "name": "_rivals_locked",
-     "line": 691,
+     "line": 693,
      "args": ""
     },
     {
      "name": "_quests_locked",
-     "line": 694,
+     "line": 696,
      "args": ""
     },
     {
      "name": "_toggle_rivals",
-     "line": 697,
+     "line": 699,
      "args": ""
     },
     {
      "name": "_fit_rivals_panel",
-     "line": 723,
+     "line": 725,
      "args": ""
     },
     {
      "name": "_visit_day_now",
-     "line": 726,
+     "line": 728,
      "args": ""
     },
     {
      "name": "_farm_day_now",
-     "line": 730,
+     "line": 732,
      "args": ""
     },
     {
      "name": "_refresh_rivals",
-     "line": 738,
+     "line": 740,
      "args": ""
     },
     {
      "name": "_rival_card",
-     "line": 811,
+     "line": 813,
      "args": "entry: Dictionary"
     },
     {
      "name": "_rival_gift",
-     "line": 940,
+     "line": 942,
      "args": "person: String, gift_id: String"
     },
     {
      "name": "_choose_weekly_friend",
-     "line": 957,
+     "line": 959,
      "args": "person: String"
     },
     {
      "name": "_rival_favor",
-     "line": 971,
+     "line": 973,
      "args": "person: String"
     },
     {
      "name": "_rival_interact",
-     "line": 993,
+     "line": 995,
      "args": "person: String",
      "doc": "Share/trade/raid lands goods in the player's real stocks: herbs, crops, seeds, gold, shards, meals, elixirs, fish. Refusals say why on the button."
     },
     {
      "name": "_quests_ready",
-     "line": 1031,
+     "line": 1033,
      "args": "",
      "doc": "Mini quests (Micheal 2026-12-19): one-time collect quotas over lifetime collected stats. Doing the thing anyway earns it; the button click collects the reward. Every quota claimed unlocks the large final gift, unnamed yet. Ready-light: Quests button and each Claim button lit exactly when a claim is "
     },
     {
      "name": "_refresh_quests_button",
-     "line": 1039,
+     "line": 1041,
      "args": ""
     },
     {
      "name": "_toggle_quests",
-     "line": 1050,
+     "line": 1052,
      "args": ""
     },
     {
      "name": "_refresh_quests",
-     "line": 1078,
+     "line": 1080,
      "args": ""
     },
     {
      "name": "_quest_row",
-     "line": 1124,
+     "line": 1126,
      "args": "q: Dictionary"
     },
     {
      "name": "_final_gift_row",
-     "line": 1163,
+     "line": 1165,
      "args": ""
     },
     {
      "name": "_owned_class_ids",
-     "line": 1201,
+     "line": 1203,
      "args": ""
     },
     {
      "name": "_class_card",
-     "line": 1216,
+     "line": 1218,
      "args": "entry: Dictionary"
     },
     {
      "name": "_store_panel",
-     "line": 1355,
+     "line": 1357,
      "args": "panel_name: String",
      "doc": "Gem Store (Micheal 2026-12-18): premium cash purchases live here only, never the farm shop. Starter pack one-time $0.99 first week / $1.99 after, extras for life. Remove Ads $4.99 one-time for life. Rewards is its own button opening its own page: the full ad list scrolls there, same deals and shared"
     },
     {
      "name": "_toggle_gem_store",
-     "line": 1375,
+     "line": 1377,
      "args": ""
     },
     {
      "name": "_build_gem_rewards_page",
-     "line": 1448,
+     "line": 1450,
      "args": "",
      "doc": "Rewards page: its own panel replacing the store view, every ad option in a vertical ScrollContainer. Back returns to the Gem Store, Close leaves both."
     },
     {
      "name": "_show_gem_rewards",
-     "line": 1508,
+     "line": 1510,
      "args": ""
     },
     {
      "name": "_set_gem_status",
-     "line": 1514,
+     "line": 1516,
      "args": "text: String"
     },
     {
      "name": "_style_store_button",
-     "line": 1520,
+     "line": 1522,
      "args": "b: Button"
     },
     {
      "name": "_refresh_gem_store",
-     "line": 1537,
+     "line": 1539,
      "args": ""
     },
     {
      "name": "_on_gem_ad_hook",
-     "line": 1555,
+     "line": 1557,
      "args": "placement_id: String"
     },
     {
      "name": "_close_other_hub_panels",
-     "line": 1601,
+     "line": 1603,
      "args": "except: Control",
      "doc": "One hub panel at a time: opening one closes the rest, so a panel never opens hidden behind another."
     },
     {
      "name": "_open_vessel_creator",
-     "line": 1608,
+     "line": 1610,
      "args": ""
     },
     {
      "name": "_apply_vessel_look",
-     "line": 1766,
+     "line": 1768,
      "args": "look_id: String",
      "doc": "A look replaces the person, never the name. Save and reopen so every slider and dropdown tells the truth about the new body instead of the old one."
     },
     {
      "name": "_save_vessel",
-     "line": 1803,
+     "line": 1805,
      "args": "data: Dictionary"
     },
     {
      "name": "_close_vessel_creator",
-     "line": 1811,
+     "line": 1813,
      "args": ""
     }
    ],
@@ -10763,6 +10751,7 @@
     "RelicSynergy",
     "GearAffixes",
     "EndlessGifts",
+    "EconomyAdapter",
     "GOLD",
     "GOLD_DIM",
     "CREAM",
@@ -10784,6 +10773,7 @@
     "res://assets/title_art.png",
     "res://game/archetype_unlocks.gd",
     "res://game/class_stats.gd",
+    "res://game/economy_adapter.gd",
     "res://game/endless_gifts.gd",
     "res://game/farm_status.gd",
     "res://game/farm_status_panel_adapter.gd",
@@ -10820,6 +10810,40 @@
     "grow_horizontal": "2",
     "grow_vertical": "2"
    }
+  },
+  {
+   "path": "game/input_adapter.gd",
+   "kind": "gd",
+   "lines": 67,
+   "bytes": 2358,
+   "functions": [
+    {
+     "name": "is_hotbar",
+     "line": 39,
+     "args": "action: String"
+    },
+    {
+     "name": "prune_pad_dict",
+     "line": 51,
+     "args": "data: Dictionary"
+    },
+    {
+     "name": "strip_hotbar",
+     "line": 62,
+     "args": "summary: Dictionary",
+     "doc": "Catalog apply_all registers hotbar_cycle and hotbar_prev; shipped InputMap has neither. Erase both actions and their summary rows so the applied surface is the shipped thirteen."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "HOTBAR_ACTIONS",
+    "PAD_ACTIONS",
+    "PAD_DEFAULT_BINDINGS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Input adapter (round179 alignment): catalog input is vendored byte-identical in addons/input (bindings, bindings_ui, gamepad_layout, gamepad_bindings_ui, input_compliance); this named adapter outside the synced files holds shipped law the catalog cannot express. Catalog pad/compliance add hotbar_prev/hotbar_next (lb/rb) and a hotbar_cycle InputMap action on Q; shipped law is no weapon cycle, always-best, nine pad actions, thirteen schema actions. ESDF primary with WASD fallback, touch tab, and gamepad defaults stay exact through the game/ surfaces that delegate here.  Catalog controls_panel is omitted: two tabs, no touch tab, no touch_cfg bind argument, no touch_ui()/touch_config(); game/controls_panel composes catalog keyboard/gamepad panels with shipped TouchBindingsUI instead. Catalog input_buffer is omitted: no shipped surface preloads it (match dash/jump buffering is main meta plus hero jump_logic), so vendoring it would be dead code."
   },
   {
    "path": "game/input_buffer.gd",
@@ -10916,50 +10940,29 @@
   {
    "path": "game/input_compliance.gd",
    "kind": "gd",
-   "lines": 135,
-   "bytes": 6020,
+   "lines": 89,
+   "bytes": 3147,
    "functions": [
     {
      "name": "load_bindings",
-     "line": 49,
+     "line": 58,
      "args": ""
     },
     {
      "name": "load_pad",
-     "line": 54,
+     "line": 61,
      "args": ""
     },
     {
      "name": "save_pad",
-     "line": 60,
+     "line": 67,
      "args": "pad: RefCounted"
-    },
-    {
-     "name": "gameplay_allowed",
-     "line": 66,
-     "args": "panel_open: bool, bindings_open: bool",
-     "doc": "Pure gate: gameplay input is dead while any modal (panel or bindings remap) is open. Micheal, 2026-12-15: nothing outside the open settings may be hit."
-    },
-    {
-     "name": "apply_all",
-     "line": 72,
-     "args": "bindings: Resource, pad: RefCounted",
-     "doc": "Rebuild every schema action in InputMap from the current bindings + pad layout. Idempotent; safe to call after a remap closes. Returns the applied summary for pins/report."
-    },
-    {
-     "name": "_add_key",
-     "line": 119,
-     "args": "action: String, k: int"
-    },
-    {
-     "name": "_add_pad",
-     "line": 124,
-     "args": "action: String, control: String"
     }
    ],
    "signals": [],
    "consts": [
-    "Bindings",
+    "CatalogIC",
+    "Adapter",
     "GamepadLayout",
     "AtomicJson",
     "PAD_PATH",
@@ -10968,12 +10971,13 @@
    ],
    "exports": [],
    "refs": [
-    "res://addons/input/bindings.gd",
-    "res://addons/save/atomic_json.gd",
-    "res://game/gamepad_layout.gd"
+    "res://addons/atomic_json/atomic_json.gd",
+    "res://addons/input/input_compliance.gd",
+    "res://game/gamepad_layout.gd",
+    "res://game/input_adapter.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Input compliance: one schema, every device, caller applies. PC / phone / console parity for Scavenger's Gambit.  Ported, not reinvented: keyboard primaries come from the Hero Bindings resource (addons/input/bindings.gd, ESDF default, persisted user://bindings.json, remapped by BindingsUI); pad defaults/remap/deadzone come from game/gamepad_layout.gd (persisted user://gamepad.json); touch stays game/touch_controls.gd. This module only maps those onto InputMap actions the game already reads, plus the actions that were touch-only (bag/pause/skills/shards/hotbar).  ESDF is primary. WASD/arrows are fallback and are added only where the key is not already a primary for another action: S is ESDF-left so it cannot also be WASD-back, D is ESDF-back so it cannot also be WASD-right. Rebind the primary away and the fallback fills in on the next apply. Mouse: left button attacks, right-drag looks, wheel zooms (main.gd). Pad: left stick moves (axis events below), right stick looks (main.gd reads it through GamepadLayout's deadzone curve). action -> {binding: Bindings key name or \"\", fallback: keys added when free, pad: GamepadLayout action or \"\", mouse: button index or -1, axis: [joy axis, sign]"
+   "doc": "Shipped input compliance surface over catalog addons/input/input_compliance.gd (round179): catalog junk guards land (null/impostor bindings or pad degrade to fallback keys, no pad control); shipped thirteen-action schema, ESDF primary with WASD/arrows fallback only where free, pad/mouse/stick mapping, and no-hotbar law stay exact via game/input_adapter.gd, which strips catalog hotbar_cycle/hotbar_prev after apply."
   },
   {
    "path": "game/landmark_lore.gd",
@@ -24189,10 +24193,20 @@
    "doc": "Compatibility shim: the rule moved to the ui_scale leaf addon (gap closure row 5) so addons outside ui stop coupling to the whole ui folder for one function. New code preloads res://addons/ui_scale/ui_scale.gd; UiScale.factor is unchanged."
   },
   {
+   "path": "addons/economy/README.md",
+   "kind": "md",
+   "lines": 17,
+   "bytes": 896,
+   "headings": [
+    "economy (shipped subset)"
+   ],
+   "doc": "Shared catalog files byte-identical: catalog, currency, grant, offer, reward_placement, wallet, plus claim_guard (wallet preloads it). Shipped prices, offers, ad placements, and the unwired purchase placeholder live in game/economy_adapter.gd, reading Meta/AdRewards constants. Billing and ads stay unwired; manual selling only, no auto-selling; shards bank instantly and are never sold."
+  },
+  {
    "path": "addons/economy/catalog.gd",
    "kind": "gd",
-   "lines": 80,
-   "bytes": 4032,
+   "lines": 84,
+   "bytes": 4406,
    "functions": [
     {
      "name": "validate",
@@ -24210,6 +24224,45 @@
    ],
    "extends": "RefCounted",
    "doc": "Catalog validation: the honest gate over store data. The gym runs it when binding ShopUI and push_errors any failure; tests pin it too. The checks are the design rules: - ids unique, prices sane, at most one way to pay per offer (an offer with neither a price nor a sku is a free claim and passes) - grants well formed, and only the six allowed kinds (no stats) - boosts are never competitive_safe (no paid edge in placement) - real-money offers grant only purchasable currency or permanent things, never a consumable drip that needs rebuying to play - placements have a real cap, so no ad button is an endless faucet"
+  },
+  {
+   "path": "addons/economy/claim_guard.gd",
+   "kind": "gd",
+   "lines": 112,
+   "bytes": 3971,
+   "functions": [
+    {
+     "name": "note_seen",
+     "line": 69,
+     "args": "day_key: String, now_unix: int"
+    },
+    {
+     "name": "_note_clock",
+     "line": 75,
+     "args": "day_key: String, now_unix: int"
+    },
+    {
+     "name": "rollback_count",
+     "line": 92,
+     "args": ""
+    },
+    {
+     "name": "to_dict",
+     "line": 96,
+     "args": ""
+    },
+    {
+     "name": "from_dict",
+     "line": 103,
+     "args": "data: Dictionary"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Claim guard: never cheat the reward, never let the reward be cheated. Idempotency keys (one impression/receipt pays once), daily caps, cooldowns, and clock-rollback detection, as a pure state machine the game persists with to_dict()/from_dict(). Wallet.claim_reward covers cap/cooldown/impression-once; this adds the rollback law and a standalone gate for any claim type.  var guard = ClaimGuard.new() var verdict = guard.try_claim(\"menu_gems\", impression_id, day_key, now_unix, daily_cap, cooldown_sec) if verdict[\"ok\"]: pay_exact_reward()"
   },
   {
    "path": "addons/economy/currency.gd",
@@ -24284,8 +24337,8 @@
   {
    "path": "addons/economy/reward_placement.gd",
    "kind": "gd",
-   "lines": 18,
-   "bytes": 1101,
+   "lines": 19,
+   "bytes": 1226,
    "functions": [],
    "signals": [],
    "consts": [],
@@ -24293,6 +24346,7 @@
     "id",
     "context",
     "grant",
+    "reward_label",
     "daily_cap",
     "cooldown_sec"
    ],
@@ -24303,117 +24357,127 @@
   {
    "path": "addons/economy/wallet.gd",
    "kind": "gd",
-   "lines": 266,
-   "bytes": 10908,
+   "lines": 306,
+   "bytes": 12458,
    "functions": [
     {
      "name": "setup",
-     "line": 46,
+     "line": 48,
      "args": "currencies: Array"
     },
     {
      "name": "balance",
-     "line": 52,
+     "line": 54,
      "args": "currency_id: String"
     },
     {
      "name": "owned",
-     "line": 55,
+     "line": 57,
      "args": "id: String"
     },
     {
      "name": "stock",
-     "line": 58,
+     "line": 60,
      "args": "id: String"
     },
     {
      "name": "take_stock",
-     "line": 62,
+     "line": 64,
      "args": "id: String, amount: int = -1",
      "doc": "Drain item stock into the game's bag. Returns how many moved."
     },
     {
      "name": "boost_active",
-     "line": 71,
+     "line": 73,
      "args": "id: String, now: int"
     },
     {
      "name": "ledger",
-     "line": 74,
+     "line": 76,
      "args": ""
     },
     {
      "name": "flow_summary",
-     "line": 83,
+     "line": 85,
      "args": "",
      "doc": "Faucet and sink totals per currency, from the ledger. The health numbers economy design runs on: sink-to-faucet ratio near or above 1 means the currency holds value; faucets far above sinks means inflation and prices that stop meaning anything. Balance over daily sink is days-of-currency-on-hand. Tu"
     },
     {
      "name": "earn",
-     "line": 104,
+     "line": 106,
      "args": "currency_id: String, amount: int, source: String, ref: String = \"\"",
      "doc": "Mint currency from play or a reward. Source is a short tag the ledger keeps forever: \"sell\", \"damage_pool\", \"ad\", \"milestone\", \"iap\". Returns how much actually landed (less than asked only when a balance cap clipped it, which paid currency never has)."
     },
     {
      "name": "spend",
-     "line": 119,
+     "line": 121,
      "args": "currency_id: String, amount: int, source: String, ref: String = \"\"",
      "doc": "Spend currency. Whole or nothing; false leaves the wallet untouched."
     },
     {
      "name": "purchase",
-     "line": 133,
+     "line": 135,
      "args": "offer: Resource, now: int = 0",
      "doc": "Buy a currency-priced or free offer. Returns {\"ok\": bool, \"reason\": String}. Real-money offers refuse here on purpose."
     },
     {
      "name": "grant_paid",
-     "line": 150,
+     "line": 151,
      "args": "offer: Resource, receipt_id: String, now: int = 0",
-     "doc": "Grant an offer the caller says Play Billing confirmed. There is no billing caller yet, and this never checks offer.iap_sku: any fresh receipt id grants any offer, including a free one. The receipt id makes it idempotent: a redelivered or replayed receipt grants nothing the second time."
+     "doc": "Grant an offer the caller says Play Billing confirmed. There is no billing caller yet. The offer must carry an iap_sku, and the receipt id makes it idempotent: a redelivered or replayed receipt grants nothing the second time."
     },
     {
      "name": "claim_reward",
-     "line": 168,
+     "line": 172,
      "args": "placement: Resource, day_key: String, now: int, ref: String = \"\"",
      "doc": "Claim a rewarded-ad placement. Call ONLY from the ad SDK's rewarded callback, with the impression id as ref. day_key is the player's local date (\"2026-12-13\") so caps reset at their midnight. A dynamic placement (empty grant) passes the gate and records the claim; the game then pays its computed amo"
     },
     {
      "name": "claims_left",
-     "line": 196,
+     "line": 200,
      "args": "placement: Resource, day_key: String",
      "doc": "Claims left today on a placement, for honest button labels (\"+5 Gems, 2 left today\" beats a button that silently dies)."
     },
     {
+     "name": "_cap_would_clip",
+     "line": 208,
+     "args": "currency_id: String, amount: int"
+    },
+    {
      "name": "_offer_gate",
-     "line": 202,
+     "line": 215,
      "args": "offer: Resource"
     },
     {
      "name": "_apply_offer",
-     "line": 213,
+     "line": 238,
      "args": "offer: Resource, source: String, now: int"
     },
     {
      "name": "_apply_grant",
-     "line": 220,
+     "line": 245,
      "args": "g: Dictionary, source: String, now: int"
     },
     {
      "name": "_record",
-     "line": 235,
+     "line": 260,
      "args": "kind: String, source: String, currency_id: String, delta: int, ref: String"
     },
     {
      "name": "to_dict",
-     "line": 244,
+     "line": 269,
      "args": "",
      "doc": "For the save file. Receipts and claims ride along: losing them on restart would let a receipt or a capped ad grant twice."
     },
     {
      "name": "from_dict",
-     "line": 251,
+     "line": 277,
      "args": "data: Dictionary"
+    },
+    {
+     "name": "_int_dict",
+     "line": 300,
+     "args": "raw: Variant"
     }
    ],
    "signals": [
@@ -24422,14 +24486,16 @@
     "purchased"
    ],
    "consts": [
-    "Grant"
+    "Grant",
+    "ClaimGuard"
    ],
    "exports": [],
    "refs": [
+    "res://addons/economy/claim_guard.gd",
     "res://addons/economy/grant.gd"
    ],
    "extends": "RefCounted",
-   "doc": "The wallet: balances, ownership, boosts, and a ledger. Wired in the gym: gold is the coin balance, ShopUI spends it, stock drains to the bag, and the save slot carries to_dict(). No ad SDK or billing wiring yet; those buttons announce instead of faking. Nothing here knows about bodies, bags, ads, or Play Billing.  What the code actually guarantees today: - Balances never go negative; a spend either happens whole or not. - The ledger records currency earns and spends, plus one zero row per paid grant. Item, cosmetic, unlock, slot, and boost grants, dynamic reward payouts, and take_stock() are NOT recorded, so flow_summary() sees currency flow only. - A purchase validates grant shapes before spending, but it is not fully atomic: the price is spent before grants apply, a cap-clipped currency grant keeps the full price, and an offer with no grants or a negative price passes the gate. - Real-money offers refuse purchase(). grant_paid() grants once per receipt id, but it never checks that the offer has an iap_sku, so any receipt id grants a free or currency offer. The caller must confirm the purchase and the sku itself. - Reward claims are capped and cooled down per placement. An impress"
+   "doc": "The wallet: balances, ownership, boosts, and a ledger. Wired in the gym: gold is the coin balance, ShopUI spends it, stock drains to the bag, and the save slot carries to_dict(). No ad SDK or billing wiring yet; those buttons announce instead of faking. Nothing here knows about bodies, bags, ads, or Play Billing.  What the code actually guarantees today: - Balances never go negative; a spend either happens whole or not. - The ledger records currency earns and spends, plus one zero row per paid grant. Item, cosmetic, unlock, slot, and boost grants, dynamic reward payouts, and take_stock() are NOT recorded, so flow_summary() sees currency flow only. - A purchase validates the whole offer before spending: grants present and well-formed, price sane and in a known currency, one payment way only, and no currency grant that a balance cap would clip. Refusal leaves the wallet whole. - Real-money offers refuse purchase(). grant_paid() requires an iap_sku offer and grants once per receipt id; receipts and ad impressions live in separate namespaces. The caller still confirms the purchase with the store itself. - Reward claims require an impression id, are capped and cooled down per placement,"
   },
   {
    "path": "addons/quest/README.md",
@@ -24982,45 +25048,55 @@
    "doc": "A gray-box room, drawn from rectangles. Each rect gets a colored polygon and a StaticBody2D with a rectangle collider, so the room is both the art and the level. build() appends: calling it again adds the new rects on top of the old ones instead of replacing the room. bounds() is in local positions, so it matches camera limits only when this node sits at the origin. The parallax background is one layer per color.  Junk cannot abort or poison the room: non-rect, non-finite and zero-size entries are skipped (the rest still build), a negative size reads as the span it names, junk colors are skipped in background(), and freed solids drop out of solid_count()/bounds() instead of script-erroring them."
   },
   {
+   "path": "addons/input/README.md",
+   "kind": "md",
+   "lines": 16,
+   "bytes": 829,
+   "headings": [
+    "input (shipped subset)"
+   ],
+   "doc": "Shared catalog files byte-identical: bindings, bindings_ui, plugin, plus gamepad_layout, gamepad_bindings_ui, input_compliance (shipped duplicates were live, now vendored). Shipped law lives in game/input_adapter.gd and the game/ surfaces delegating to it: ESDF primary with WASD fallback, 9 gamepad actions, no hotbar weapon cycle (catalog hotbar_prev/next and Q cycle pruned at every boundary), tou"
+  },
+  {
    "path": "addons/input/bindings.gd",
    "kind": "gd",
-   "lines": 86,
-   "bytes": 2984,
+   "lines": 138,
+   "bytes": 4666,
    "functions": [
     {
      "name": "key",
-     "line": 28,
+     "line": 35,
      "args": "action: String"
     },
     {
      "name": "rebind",
-     "line": 32,
+     "line": 45,
      "args": "action: String, k: Key"
     },
     {
      "name": "_keycode_valid",
-     "line": 35,
+     "line": 52,
      "args": "k: int"
     },
     {
      "name": "reset",
-     "line": 39,
+     "line": 57,
      "args": ""
     },
     {
      "name": "validate",
-     "line": 45,
+     "line": 63,
      "args": "",
-     "doc": "Problems list: duplicate keys across actions, unknown keycodes. Empty means clean. Local divergence 2026-12-16: vendored original accepted any integer silently."
+     "doc": "Problems list: duplicate keys across actions, unknown keycodes, junk value types. Empty means clean; KEY_NONE (unbound) never counts."
     },
     {
      "name": "save",
-     "line": 58,
+     "line": 91,
      "args": "path: String = PATH"
     },
     {
      "name": "load_bindings",
-     "line": 64,
+     "line": 100,
      "args": "path: String = PATH"
     }
    ],
@@ -25034,66 +25110,71 @@
     "keys"
    ],
    "refs": [
-    "res://addons/save/atomic_json.gd"
+    "res://addons/atomic_json/atomic_json.gd"
    ],
    "extends": "Resource",
-   "doc": "Keyboard bindings for the hero input. This resource saves and loads itself (save(), load_bindings()); hero_input reads physical key positions, so a stored keycode from a non-QWERTY layout rebinds the wrong physical key. Load accepts any integer value for a known action and returns true even when the file held no known action; rebind() adds an unknown action without complaint."
+   "doc": "Keyboard bindings for the hero input. This resource saves and loads itself (save(), load_bindings()); hero_input reads physical key positions, so a stored keycode from a non-QWERTY layout rebinds the wrong physical key. validate() reports duplicate and unknown keycodes (KEY_NONE unbound is always clean); reset() restores DEFAULT_KEYS. Load sanitizes: unknown, duplicate or junk values fall back to the action default, first action in dict order keeps a contested key, and a fallback already taken reads KEY_NONE, never a duplicate. Unknown actions in the file are ignored. Junk cannot crash or forge a binding: a junk stored value reads KEY_NONE, a blank action never rebinds or saves, and validate() names blank/junk actions instead of passing them silently."
   },
   {
    "path": "addons/input/bindings_ui.gd",
    "kind": "gd",
-   "lines": 143,
-   "bytes": 4780,
+   "lines": 187,
+   "bytes": 6087,
    "functions": [
     {
      "name": "_ready",
-     "line": 21,
+     "line": 28,
      "args": ""
     },
     {
+     "name": "_valid",
+     "line": 68,
+     "args": "b: Resource"
+    },
+    {
      "name": "bind",
-     "line": 59,
+     "line": 75,
      "args": "bindings: Resource"
     },
     {
      "name": "open",
-     "line": 63,
+     "line": 81,
      "args": ""
     },
     {
      "name": "close",
-     "line": 71,
+     "line": 91,
      "args": ""
     },
     {
      "name": "_refresh",
-     "line": 76,
+     "line": 98,
      "args": ""
     },
     {
      "name": "_wait_for_key",
-     "line": 99,
+     "line": 127,
      "args": "action: String, button: Button",
      "doc": "The next key press becomes the binding for this action. It stores the layout keycode, while hero_input reads physical positions, so on a non-QWERTY layout the rebind lands on a different key."
     },
     {
      "name": "_input",
-     "line": 103,
+     "line": 135,
      "args": "event: InputEvent"
     },
     {
      "name": "_key_name",
-     "line": 113,
-     "args": "k: Key"
+     "line": 146,
+     "args": "raw: Variant"
     },
     {
      "name": "_apply_scale",
-     "line": 118,
+     "line": 159,
      "args": ""
     },
     {
      "name": "_fit_panel",
-     "line": 133,
+     "line": 174,
      "args": "vp: Vector2, f: float",
      "doc": "Size the panel to the content, mostly clamped to the viewport (the 120*f height floor can exceed a short viewport), after the fonts and controls are set, so the measurement sees the new sizes. The panel is centered; the ScrollContainer scrolls whatever does not fit."
     }
@@ -25102,16 +25183,309 @@
     "closed"
    ],
    "consts": [
-    "Bindings",
-    "FatScrollbar"
+    "UiScaleRule",
+    "FatScrollbar",
+    "Bindings"
    ],
    "exports": [],
    "refs": [
     "bindings.gd",
-    "res://addons/fat_scrollbar/fat_scrollbar.gd"
+    "res://addons/fat_scrollbar/fat_scrollbar.gd",
+    "res://addons/ui_scale/ui_scale.gd"
    ],
    "extends": "Control",
-   "doc": "The controls panel. bind(bindings), open(), close(). One row per action with its current key. Tap a key button and press a new key to rebind it; the change saves at once, though the save result is ignored. Escape is a bindable key like any other, and the row label can stay stale until the next refresh. It lists whatever actions the Bindings resource holds, so a game adds or removes actions by editing the bindings defaults, not this panel."
+   "doc": "The controls panel. bind(bindings), open(), close(). One row per action with its current key. Tap a key button and press a new key to rebind it; the change saves at once, though the save result is ignored. Escape is a bindable key like any other, and the row label can stay stale until the next refresh. It lists whatever actions the Bindings resource holds, so a game adds or removes actions by editing the bindings defaults, not this panel. Junk cannot crash or void the panel: a null/impostor bind unbinds and disarms any key capture, junk rows are skipped while clean rows show, and bind/open before _ready is honoured once ready."
+  },
+  {
+   "path": "addons/input/gamepad_bindings_ui.gd",
+   "kind": "gd",
+   "lines": 352,
+   "bytes": 10864,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "_valid",
+     "line": 126,
+     "args": "pad: RefCounted"
+    },
+    {
+     "name": "_disarm",
+     "line": 135,
+     "args": ""
+    },
+    {
+     "name": "_sync_capture_ui",
+     "line": 143,
+     "args": ""
+    },
+    {
+     "name": "bind",
+     "line": 150,
+     "args": "pad: RefCounted"
+    },
+    {
+     "name": "open",
+     "line": 155,
+     "args": ""
+    },
+    {
+     "name": "close",
+     "line": 164,
+     "args": ""
+    },
+    {
+     "name": "waiting_action",
+     "line": 170,
+     "args": ""
+    },
+    {
+     "name": "feedback_text",
+     "line": 173,
+     "args": ""
+    },
+    {
+     "name": "start_capture",
+     "line": 176,
+     "args": "action: String"
+    },
+    {
+     "name": "cancel_capture",
+     "line": 189,
+     "args": "",
+     "doc": "Cancel leaves the mapping exactly as it was. No save, no changed signal."
+    },
+    {
+     "name": "reset_defaults",
+     "line": 199,
+     "args": ""
+    },
+    {
+     "name": "_confirm_swap",
+     "line": 210,
+     "args": ""
+    },
+    {
+     "name": "_accept",
+     "line": 220,
+     "args": "result: Dictionary"
+    },
+    {
+     "name": "_on_deadzone_changed",
+     "line": 229,
+     "args": "value: float"
+    },
+    {
+     "name": "_input",
+     "line": 237,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_control_for_button",
+     "line": 282,
+     "args": "button_index: int"
+    },
+    {
+     "name": "_control_for_axis",
+     "line": 288,
+     "args": "axis: int"
+    },
+    {
+     "name": "_refresh",
+     "line": 294,
+     "args": ""
+    },
+    {
+     "name": "_apply_scale",
+     "line": 326,
+     "args": ""
+    },
+    {
+     "name": "_fit_panel",
+     "line": 339,
+     "args": "vp: Vector2, f: float"
+    }
+   ],
+   "signals": [
+    "closed",
+    "changed"
+   ],
+   "consts": [
+    "UiScaleRule",
+    "FatSlider",
+    "FatScrollbar",
+    "GamepadLayout",
+    "InputCompliance",
+    "CONTROL_NAMES"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/fat_scrollbar/fat_scrollbar.gd",
+    "res://addons/fat_slider/fat_slider.gd",
+    "res://addons/input/gamepad_layout.gd",
+    "res://addons/input/input_compliance.gd",
+    "res://addons/ui_scale/ui_scale.gd"
+   ],
+   "extends": "Control",
+   "doc": "The gamepad remap panel, Hero BindingsUI pattern: bind(pad), open(), close(), one row per action with its current control. Tap a control button, press a pad button (or pull a trigger) to remap. Capture cancels with Esc or the Cancel button and leaves the mapping untouched. A control already driving another action refuses plainly and offers Swap; nothing changes until Swap is tapped. Every accepted change saves user://gamepad.json at once and emits changed so the caller re-applies InputMap live. Defaults restores GamepadLayout defaults (bindings and deadzone) and saves. Junk cannot crash or void it: null/impostor binds unbind and disarm capture, junk actions never arm or swap, junk controls read Unbound, NAN deadzone reads the default, and bind/open/capture before _ready is honoured once ready."
+  },
+  {
+   "path": "addons/input/gamepad_layout.gd",
+   "kind": "gd",
+   "lines": 244,
+   "bytes": 9226,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 77,
+     "args": ""
+    },
+    {
+     "name": "_clean_num",
+     "line": 83,
+     "args": "value: Variant, fallback: float",
+     "doc": "Radial deadzone with rescale and response curve: inside the inner zone is exactly zero, full tilt is exactly 1.0, and the usable band stretches over the whole output range."
+    },
+    {
+     "name": "move_vector",
+     "line": 108,
+     "args": "stick: Vector2"
+    },
+    {
+     "name": "look_vector",
+     "line": 111,
+     "args": "stick: Vector2"
+    },
+    {
+     "name": "set_deadzone",
+     "line": 114,
+     "args": "inner: float, outer: float, exponent: float"
+    },
+    {
+     "name": "control_for",
+     "line": 125,
+     "args": "action: String"
+    },
+    {
+     "name": "action_for",
+     "line": 130,
+     "args": "control: String"
+    },
+    {
+     "name": "_sanitize_bindings",
+     "line": 141,
+     "args": "",
+     "doc": "Every action ends on a valid unique control: valid stored controls keep first claim in ACTIONS order, the rest take their default or the first free control."
+    },
+    {
+     "name": "reset_bindings",
+     "line": 195,
+     "args": ""
+    },
+    {
+     "name": "to_dict",
+     "line": 201,
+     "args": ""
+    },
+    {
+     "name": "from_dict",
+     "line": 211,
+     "args": "data: Variant",
+     "doc": "Load saved bindings, sanitizing: unknown actions/controls drop to defaults, duplicate controls keep the first action in ACTIONS order and reset the rest, deadzone clamps sane."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BUTTON_INDEX",
+    "AXIS_INDEX",
+    "CONTROLS",
+    "DEFAULT_BINDINGS",
+    "MENU_BINDINGS",
+    "ACTIONS",
+    "KEYBOARD",
+    "DEADZONE_INNER_DEFAULT",
+    "DEADZONE_OUTER_DEFAULT",
+    "CURVE_DEFAULT"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Gamepad mapping, pure: no nodes, no InputMap edits. Default pad bindings as data matching existing actions, ESDF keyboard parity table, remap outcomes the caller applies, and the move-stick deadzone curve.  Shipped keyboard, checked read-only in main.gd _ensure_input_actions: move ESDF with WASD/arrows fallback, jump Space, dash Shift, interact G, craft C, attack R, Q hotbar cycle. FLAGS: S is bound to both move_back and move_left in shipped code; G doubles as dev-mode toggle; bag/pause/skills/shards have no keyboard action yet (touch only), so their parity keys below are proposed, marked so. No shipped gamepad bindings exist; these defaults are new data for the caller to apply to InputMap.  Junk cannot poison the mapping: NAN reads defaults, a junk stored control reads unbound, and bindings sanitize to valid unique controls before any read that applies, swaps, or saves them.  Control names are Godot joypad vocabulary; BUTTON_INDEX and AXIS_INDEX give the caller the engine constants as data. action -> default pad control. Farm reads attack as Use, craft as Bag, same aliasing as the touch farm profile. Menu context reuses face buttons; conflicts only count within a context. ESDF par"
+  },
+  {
+   "path": "addons/input/input_compliance.gd",
+   "kind": "gd",
+   "lines": 156,
+   "bytes": 7018,
+   "functions": [
+    {
+     "name": "load_bindings",
+     "line": 54,
+     "args": ""
+    },
+    {
+     "name": "load_pad",
+     "line": 59,
+     "args": ""
+    },
+    {
+     "name": "_valid_bindings",
+     "line": 65,
+     "args": "bindings: Resource"
+    },
+    {
+     "name": "_valid_pad",
+     "line": 70,
+     "args": "pad: RefCounted"
+    },
+    {
+     "name": "save_pad",
+     "line": 76,
+     "args": "pad: RefCounted"
+    },
+    {
+     "name": "gameplay_allowed",
+     "line": 84,
+     "args": "panel_open: bool, bindings_open: bool",
+     "doc": "Pure gate: gameplay input is dead while any modal (panel or bindings remap) is open. Micheal, 2026-12-15: nothing outside the open settings may be hit."
+    },
+    {
+     "name": "apply_all",
+     "line": 90,
+     "args": "bindings: Resource, pad: RefCounted",
+     "doc": "Rebuild every schema action in InputMap from the current bindings + pad layout. Idempotent; safe to call after a remap closes. Returns the applied summary for pins/report."
+    },
+    {
+     "name": "_add_key",
+     "line": 140,
+     "args": "action: String, k: int"
+    },
+    {
+     "name": "_add_pad",
+     "line": 145,
+     "args": "action: String, control: String"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Bindings",
+    "GamepadLayout",
+    "AtomicJson",
+    "PAD_PATH",
+    "DEADZONE",
+    "SCHEMA"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/atomic_json/atomic_json.gd",
+    "res://addons/input/bindings.gd",
+    "res://addons/input/gamepad_layout.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Input compliance: one schema, every device, caller applies. PC / phone / console parity for Scavenger's Gambit.  Ported, not reinvented: keyboard primaries come from the Hero Bindings resource (addons/input/bindings.gd, ESDF default, persisted user://bindings.json, remapped by BindingsUI); pad defaults/remap/deadzone come from game/gamepad_layout.gd (persisted user://gamepad.json); touch stays game/touch_controls.gd. This module only maps those onto InputMap actions the game already reads, plus the actions that were touch-only (bag/pause/skills/shards/hotbar).  ESDF is primary. WASD/arrows are fallback and are added only where the key is not already a primary for another action: S is ESDF-left so it cannot also be WASD-back, D is ESDF-back so it cannot also be WASD-right. Rebind the primary away and the fallback fills in on the next apply. Mouse: left button attacks, right-drag looks, wheel zooms (main.gd). Pad: left stick moves (axis events below), right stick looks (main.gd reads it through GamepadLayout's deadzone curve). Junk cannot crash or void the apply: a null/impostor bindings or pad degrades to fallback keys and no pad control, and save_pad refuses an impostor. action -> "
   },
   {
    "path": "addons/input/plugin.cfg",
@@ -34809,8 +35183,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 117,
-   "bytes": 5440
+   "lines": 125,
+   "bytes": 5798
   },
   {
    "path": "tests/compliance_gate.py",
@@ -37303,6 +37677,40 @@
    ],
    "extends": "SceneTree",
    "doc": "Round178 held_weapon eyes before/after sync: signature weapons on identical rigs, detailed row over box row, last box faded 0.65 stealth. Fixed rigs/camera so pixels compare. xvfb-run godot --resolution 2400x1080 -s \\ tests/round178_held_shot.gd -- before"
+  },
+  {
+   "path": "tests/round179_bindings_shot.gd",
+   "kind": "gd",
+   "lines": 51,
+   "bytes": 1484,
+   "functions": [
+    {
+     "name": "_shot",
+     "line": 16,
+     "args": "path: String"
+    },
+    {
+     "name": "_init",
+     "line": 23,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Bindings",
+    "ControlsPanel",
+    "GamepadLayout",
+    "TouchConfig"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://game/controls_panel.gd",
+    "res://game/gamepad_layout.gd",
+    "res://game/touch_controls_config.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round179 input eyes before/after sync: controls panel keyboard/gamepad/touch tabs, phone aspect 2400x1080, fresh defaults, no saved rebinds. xvfb-run godot --resolution 2400x1080 -s \\ tests/round179_bindings_shot.gd -- before"
   },
   {
    "path": "tests/round17_gaps_shot.gd",
@@ -53766,8 +54174,8 @@
   {
    "path": "tests/test_overnight_round16_1219.gd",
    "kind": "gd",
-   "lines": 243,
-   "bytes": 10138,
+   "lines": 244,
+   "bytes": 10202,
    "functions": [
     {
      "name": "check",
@@ -59509,6 +59917,104 @@
    ],
    "extends": "SceneTree",
    "doc": "Round178 held_weapon alignment: catalog synced byte-identical, shipped signature weapons exact through game/held_weapon_adapter.gd (tables, WeaponVisual detailed seam, Textures material seam). Red first: shipped rows green on the old consumer file, catalog rows red until sync. Run: godot --headless -s \\ tests/test_round178_held_weapon.gd"
+  },
+  {
+   "path": "tests/test_round179_economy.gd",
+   "kind": "gd",
+   "lines": 406,
+   "bytes": 14168,
+   "functions": [
+    {
+     "name": "placement",
+     "line": 69,
+     "args": "id: String, context: String"
+    },
+    {
+     "name": "wallet",
+     "line": 79,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 86,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Meta",
+    "AdRewards",
+    "StoreGuard",
+    "Reset",
+    "ReleaseGate",
+    "Catalog",
+    "CurrencyRes",
+    "OfferRes",
+    "PlacementRes",
+    "Wallet"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/economy/catalog.gd",
+    "res://addons/economy/currency.gd",
+    "res://addons/economy/offer.gd",
+    "res://addons/economy/reward_placement.gd",
+    "res://addons/economy/wallet.gd",
+    "res://addons/release_gate/release_gate.gd",
+    "res://game/ad_rewards.gd",
+    "res://game/economy_adapter.gd",
+    "res://game/hub.gd",
+    "res://game/meta.gd",
+    "res://game/store_guard.gd",
+    "res://game/weekly_season_reset.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round179 economy alignment: catalog shared files synced byte-identical (catalog, reward_placement, wallet, plus claim_guard which wallet preloads), shipped money law exact through game/economy_adapter.gd. Red first: settled law green on the old tree, catalog guards and the adapter red until the sync lands. Catalog-only economy_audit, placement_payout, sell_policy, shop_ui, store_adapter stay omitted: no shipped surface uses them (see adapter header). Run: godot --headless -s \\ tests/test_round179_economy.gd"
+  },
+  {
+   "path": "tests/test_round179_input.gd",
+   "kind": "gd",
+   "lines": 317,
+   "bytes": 11648,
+   "functions": [
+    {
+     "name": "_visible_pad_buttons",
+     "line": 41,
+     "args": "ui: Control"
+    },
+    {
+     "name": "_init",
+     "line": 49,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Bindings",
+    "BindingsUI",
+    "ControlsPanel",
+    "GamepadLayout",
+    "GamepadUI",
+    "InputCompliance",
+    "TouchConfig",
+    "TouchLayout",
+    "SettingsScene"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://addons/input/bindings_ui.gd",
+    "res://addons/input/input_compliance.gd",
+    "res://game/controls_panel.gd",
+    "res://game/gamepad_bindings_ui.gd",
+    "res://game/gamepad_layout.gd",
+    "res://game/input_compliance.gd",
+    "res://game/settings.gd",
+    "res://game/touch_controls_config.gd",
+    "res://game/touch_layout.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round179 input half: catalog bindings/bindings_ui synced, gamepad_layout/gamepad_bindings_ui/ input_compliance vendored, shipped ESDF/WASD, touch tab, no-hotbar pad/schema law exact via game/input_adapter.gd outside addons/input. Catalog controls_panel (2 tabs, no touch) and input_buffer (unused shipped surface) omitted. Rebind round-trip saves/loads; controls door hides settings underneath, origin returns."
   },
   {
    "path": "tests/test_rulings_1219.gd",

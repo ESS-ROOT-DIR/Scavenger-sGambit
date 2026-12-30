@@ -33,6 +33,8 @@ const FarmStatusPanel := preload(
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
 const EndlessGifts := preload("res://game/endless_gifts.gd")
+const EconomyAdapter := preload(
+	"res://game/economy_adapter.gd")
 
 const GOLD := Color(0.92, 0.72, 0.28)
 const GOLD_DIM := Color(0.85, 0.65, 0.2, 0.9)
@@ -1407,7 +1409,7 @@ func _toggle_gem_store() -> void:
 		_style_store_button(b)
 		var product_id: String = offer[0]
 		b.pressed.connect(func() -> void:
-			var r: Dictionary = _meta.purchase_placeholder(product_id)
+			var r: Dictionary = EconomyAdapter.purchase_placeholder(product_id)
 			_set_gem_status(str(r["reason"]))
 			_refresh_gem_store())
 		col.add_child(b)

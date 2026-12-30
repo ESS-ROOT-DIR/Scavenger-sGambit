@@ -1,52 +1,49 @@
 extends RefCounted
-## Gamepad mapping, pure: no nodes, no InputMap edits. Default
-## pad bindings as data matching existing actions, ESDF keyboard
-## parity table, remap outcomes the caller applies, and the
-## move-stick deadzone curve.
-##
-## Shipped keyboard, checked read-only in main.gd
-## _ensure_input_actions: move ESDF with WASD/arrows fallback,
-## jump Space, dash Shift, interact G, craft C, attack R.
-## No weapon cycle: always-best is the law. FLAGS: S is bound to both move_back and
-## move_left in shipped code; 
-## bag/pause/skills/shards have no keyboard action yet (touch
-## only), so their parity keys below are proposed, marked so.
-## No shipped gamepad bindings exist; these defaults are new
-## data for the caller to apply to InputMap.
-##
-## Control names are Godot joypad vocabulary; BUTTON_INDEX and
-## AXIS_INDEX give the caller the engine constants as data.
+## Shipped gamepad surface over catalog
+## addons/input/gamepad_layout.gd (round179):
+## catalog deadzone curve, junk sanitizing, and
+## load guards land; shipped nine actions, ESDF
+## parity table, defaults, and no-hotbar law
+## stay exact via game/input_adapter.gd. Catalog
+## hotbar_prev/hotbar_next are pruned at every
+## boundary, so lb/rb stay free controls a
+## shipped remap may take.
 
-const BUTTON_INDEX := {"a": 0, "b": 1, "x": 2, "y": 3, "back": 4,
-	"guide": 5, "start": 6, "left_stick_click": 7,
-	"right_stick_click": 8, "lb": 9, "rb": 10, "dpad_up": 11,
-	"dpad_down": 12, "dpad_left": 13, "dpad_right": 14}
-const AXIS_INDEX := {"left_x": 0, "left_y": 1, "right_x": 2,
-	"right_y": 3, "lt": 4, "rt": 5}
+const CatalogPad := preload(
+	"res://addons/input/gamepad_layout.gd")
+const Adapter := preload("res://game/input_adapter.gd")
+
+const BUTTON_INDEX := {"a": 0, "b": 1, "x": 2, "y": 3,
+	"back": 4, "guide": 5, "start": 6,
+	"left_stick_click": 7, "right_stick_click": 8,
+	"lb": 9, "rb": 10, "dpad_up": 11, "dpad_down": 12,
+	"dpad_left": 13, "dpad_right": 14}
+const AXIS_INDEX := {"left_x": 0, "left_y": 1,
+	"right_x": 2, "right_y": 3, "lt": 4, "rt": 5}
 const CONTROLS := ["a", "b", "x", "y", "back", "start",
 	"left_stick_click", "right_stick_click", "lb", "rb",
-	"dpad_up", "dpad_down", "dpad_left", "dpad_right", "lt", "rt"]
-
-## action -> default pad control. Farm reads attack as Use,
-## craft as Bag, same aliasing as the touch farm profile.
+	"dpad_up", "dpad_down", "dpad_left", "dpad_right",
+	"lt", "rt"]
 const DEFAULT_BINDINGS := {
-	"attack": "rt", "jump": "a", "dash": "b", "interact": "x",
-	"craft": "y", "bag": "back", "pause": "start",
-	"skills": "dpad_up", "shards": "dpad_down",
+	"attack": "rt", "jump": "a", "dash": "b",
+	"interact": "x", "craft": "y", "bag": "back",
+	"pause": "start", "skills": "dpad_up",
+	"shards": "dpad_down",
 }
-## Menu context reuses face buttons; conflicts only count
-## within a context.
 const MENU_BINDINGS := {"confirm": "a", "cancel": "b",
 	"menu_prev": "lb", "menu_next": "rb"}
-const ACTIONS := ["attack", "jump", "dash", "interact", "craft",
-	"bag", "pause", "skills", "shards"]
-
+const ACTIONS := ["attack", "jump", "dash", "interact",
+	"craft", "bag", "pause", "skills", "shards"]
 ## ESDF parity: shipped keys verbatim, proposed marked.
 const KEYBOARD := {
-	"move_forward": {"keys": ["E", "W", "Up"], "shipped": true},
-	"move_back": {"keys": ["D", "S", "Down"], "shipped": true},
-	"move_left": {"keys": ["S", "A", "Left"], "shipped": true},
-	"move_right": {"keys": ["F", "Right"], "shipped": true},
+	"move_forward": {"keys": ["E", "W", "Up"],
+		"shipped": true},
+	"move_back": {"keys": ["D", "S", "Down"],
+		"shipped": true},
+	"move_left": {"keys": ["S", "A", "Left"],
+		"shipped": true},
+	"move_right": {"keys": ["F", "Right"],
+		"shipped": true},
 	"jump": {"keys": ["Space"], "shipped": true},
 	"dash": {"keys": ["Shift"], "shipped": true},
 	"interact": {"keys": ["G"], "shipped": true},
@@ -57,80 +54,113 @@ const KEYBOARD := {
 	"skills": {"keys": ["K"], "shipped": false},
 	"shards": {"keys": ["T"], "shipped": false},
 }
-
 const DEADZONE_INNER_DEFAULT := 0.18
 const DEADZONE_OUTER_DEFAULT := 0.95
 const CURVE_DEFAULT := 1.4
 
-var bindings := {}
-var deadzone_inner := DEADZONE_INNER_DEFAULT
-var deadzone_outer := DEADZONE_OUTER_DEFAULT
-var curve := CURVE_DEFAULT
+var _pad: RefCounted = CatalogPad.new()
+
+var bindings: Dictionary:
+	get:
+		return Adapter.prune_pad_bindings(_pad.bindings)
+	set(value):
+		_pad.bindings = value.duplicate() \
+			if value is Dictionary else {}
+
+var deadzone_inner: float:
+	get:
+		return _pad.deadzone_inner
+	set(value):
+		_pad.deadzone_inner = value
+
+var deadzone_outer: float:
+	get:
+		return _pad.deadzone_outer
+	set(value):
+		_pad.deadzone_outer = value
+
+var curve: float:
+	get:
+		return _pad.curve
+	set(value):
+		_pad.curve = value
 
 func _init() -> void:
-	bindings = DEFAULT_BINDINGS.duplicate()
+	_prune()
 
-## Radial deadzone with rescale and response curve: inside the
-## inner zone is exactly zero, full tilt is exactly 1.0, and
-## the usable band stretches over the whole output range.
+func _prune() -> void:
+	_pad.bindings = Adapter.prune_pad_bindings(
+		_pad.bindings)
+
 static func apply_deadzone(stick: Vector2, inner: float,
 		outer: float, exponent: float) -> Vector2:
-	var magnitude := stick.length()
-	if magnitude <= inner + 0.0001 or magnitude == 0.0:
-		return Vector2.ZERO
-	var scaled := clampf((magnitude - inner) / maxf(outer - inner, 0.001),
-		0.0, 1.0)
-	return stick / magnitude * pow(scaled, maxf(exponent, 0.01))
+	return CatalogPad.apply_deadzone(
+		stick, inner, outer, exponent)
 
 func move_vector(stick: Vector2) -> Vector2:
-	return apply_deadzone(stick, deadzone_inner, deadzone_outer, curve)
+	return _pad.move_vector(stick)
 
 func look_vector(stick: Vector2) -> Vector2:
-	return apply_deadzone(stick, deadzone_inner, deadzone_outer, curve)
+	return _pad.look_vector(stick)
 
-func set_deadzone(inner: float, outer: float, exponent: float) -> Dictionary:
-	deadzone_inner = clampf(inner, 0.0, 0.9)
-	deadzone_outer = clampf(outer, deadzone_inner + 0.01, 1.0)
-	curve = clampf(exponent, 0.25, 4.0)
-	return {"ok": true, "inner": deadzone_inner,
-		"outer": deadzone_outer, "curve": curve}
+func set_deadzone(inner: float, outer: float,
+		exponent: float) -> Dictionary:
+	return _pad.set_deadzone(inner, outer, exponent)
 
 func control_for(action: String) -> String:
-	return str(bindings.get(action, ""))
+	if action not in ACTIONS:
+		return ""
+	return _pad.control_for(action)
 
 func action_for(control: String) -> String:
+	if control not in CONTROLS:
+		return ""
 	for action in ACTIONS:
-		if bindings.get(action, "") == control:
+		if control_for(action) == control:
 			return action
 	return ""
 
-## Remap outcome for the caller to apply. A control already
-## bound to another action is a flagged conflict and nothing
-## changes, unless allow_swap trades the two bindings.
+## Shipped remap outcome: conflict only counts
+## within the shipped nine, so lb/rb are free.
+## Catalog sanitize would re-add hotbar defaults
+## and refuse those captures; the adapter holds
+## this boundary and prunes after.
 func remap(action: String, control: String,
 		allow_swap: bool = false) -> Dictionary:
 	if action not in ACTIONS:
-		return {"ok": false, "action": action, "control": control,
-			"reason": "unknown_action", "conflict_with": "",
-			"feedback": "Unknown action: %s" % action, "apply": {}}
+		return {"ok": false, "action": action,
+			"control": control,
+			"reason": "unknown_action",
+			"conflict_with": "",
+			"feedback": "Unknown action: %s" % action,
+			"apply": {}}
 	if control not in CONTROLS:
-		return {"ok": false, "action": action, "control": control,
-			"reason": "unknown_control", "conflict_with": "",
-			"feedback": "Unknown control: %s" % control, "apply": {}}
+		return {"ok": false, "action": action,
+			"control": control,
+			"reason": "unknown_control",
+			"conflict_with": "",
+			"feedback": "Unknown control: %s" % control,
+			"apply": {}}
 	var old := control_for(action)
 	var conflict := action_for(control)
-	if conflict != "" and conflict != action and not allow_swap:
-		return {"ok": false, "action": action, "control": control,
-			"old": old, "reason": "conflict", "conflict_with": conflict,
-			"feedback": "%s already drives %s." % [control, conflict],
+	if conflict != "" and conflict != action \
+			and not allow_swap:
+		return {"ok": false, "action": action,
+			"control": control, "old": old,
+			"reason": "conflict",
+			"conflict_with": conflict,
+			"feedback": "%s already drives %s."
+				% [control, conflict],
 			"apply": {}}
-	bindings[action] = control
+	_pad.bindings[action] = control
 	var swapped := ""
 	if conflict != "" and conflict != action:
-		bindings[conflict] = old
+		_pad.bindings[conflict] = old
 		swapped = conflict
-	return {"ok": true, "action": action, "control": control,
-		"old": old, "reason": "", "conflict_with": swapped,
+	_prune()
+	return {"ok": true, "action": action,
+		"control": control, "old": old, "reason": "",
+		"conflict_with": swapped,
 		"feedback": "%s now on %s." % [action, control],
 		"apply": {"action": action, "control": control,
 			"button_index": BUTTON_INDEX.get(control, -1),
@@ -139,45 +169,17 @@ func remap(action: String, control: String,
 			"swapped_control": old if swapped != "" else ""}}
 
 func reset_bindings() -> void:
-	bindings = DEFAULT_BINDINGS.duplicate()
-	deadzone_inner = DEADZONE_INNER_DEFAULT
-	deadzone_outer = DEADZONE_OUTER_DEFAULT
-	curve = CURVE_DEFAULT
+	_pad.reset_bindings()
+	_prune()
 
 func to_dict() -> Dictionary:
-	return {"bindings": bindings.duplicate(),
-		"deadzone_inner": deadzone_inner,
-		"deadzone_outer": deadzone_outer, "curve": curve}
+	var data: Dictionary = _pad.to_dict()
+	_prune()
+	return Adapter.prune_pad_dict(data)
 
-## Load saved bindings, sanitizing: unknown actions/controls
-## drop to defaults, duplicate controls keep the first action
-## in ACTIONS order and reset the rest, deadzone clamps sane.
 func from_dict(data: Variant) -> void:
-	reset_bindings()
-	if not (data is Dictionary):
-		return
-	var raw: Variant = data.get("bindings", {})
-	if raw is Dictionary:
-		var used := {}
-		var pending: Array = []
-		for action in ACTIONS:
-			var control := str(raw.get(action, ""))
-			if control in CONTROLS and not used.has(control):
-				bindings[action] = control
-				used[control] = action
-			else:
-				pending.append(action)
-		for action in pending:
-			var fallback := str(DEFAULT_BINDINGS[action])
-			if not used.has(fallback):
-				bindings[action] = fallback
-				used[fallback] = action
-			else:
-				for control in CONTROLS:
-					if not used.has(control):
-						bindings[action] = control
-						used[control] = action
-						break
-	set_deadzone(float(data.get("deadzone_inner", DEADZONE_INNER_DEFAULT)),
-		float(data.get("deadzone_outer", DEADZONE_OUTER_DEFAULT)),
-		float(data.get("curve", CURVE_DEFAULT)))
+	if data is Dictionary:
+		_pad.from_dict(Adapter.prune_pad_dict(data))
+	else:
+		_pad.from_dict(data)
+	_prune()
