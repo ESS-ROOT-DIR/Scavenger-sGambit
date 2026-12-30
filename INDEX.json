@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1830,
+ "file_count": 1834,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 61633,
-   "bytes": 1772311
+   "lines": 61746,
+   "bytes": 1776406
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 61633,
-   "bytes": 1772311
+   "lines": 61746,
+   "bytes": 1776406
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 21004
+   "bytes": 21702
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -1187,6 +1187,20 @@
     "Proof"
    ],
    "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 7101aba. Slices one to nine landed at debt 23. This slice is hero_controller alone."
+  },
+  {
+   "path": "docs/GAPS_ROUND171.md",
+   "kind": "md",
+   "lines": 114,
+   "bytes": 4429,
+   "headings": [
+    "Gaps round 171: alignment slice eleven",
+    "Synced byte-identical",
+    "Shipped law kept, guards merged",
+    "Eyes",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 69f6905. Slices one to ten landed at debt 22. This slice is anim alone. Five diverged shared files two-way merged, README written for the shipped surface, plugin shells already byte-identical."
   },
   {
    "path": "docs/GAPS_ROUND18.md",
@@ -2323,8 +2337,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 61633,
-   "bytes": 1772311
+   "lines": 61746,
+   "bytes": 1776406
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -5746,7 +5760,7 @@
    "path": "game/farm.gd",
    "kind": "gd",
    "lines": 5882,
-   "bytes": 220603,
+   "bytes": 220610,
    "functions": [
     {
      "name": "_notification",
@@ -6512,6 +6526,7 @@
    ],
    "exports": [],
    "refs": [
+    "res://addons/anim/tool_poses.gd",
     "res://addons/audio/audio_manager.gd",
     "res://addons/audio/sound_bank.gd",
     "res://addons/cooking_stations/cooking_stations.gd",
@@ -6570,7 +6585,6 @@
     "res://game/season_accumulation.gd",
     "res://game/season_clock.gd",
     "res://game/tend_ladder.gd",
-    "res://game/tool_poses.gd",
     "res://game/touch_controls.gd",
     "res://game/touch_controls_config.gd",
     "res://game/weather_fx.gd"
@@ -10815,8 +10829,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 14155,
-   "bytes": 557054,
+   "lines": 14161,
+   "bytes": 557263,
    "functions": [
     {
      "name": "_player_xp_per_level",
@@ -12393,656 +12407,656 @@
     },
     {
      "name": "_burst",
-     "line": 9856,
+     "line": 9862,
      "args": "at: Vector3, color: Color, amount: int, speed: float",
      "doc": "Thin dispatch: amount tiers, priority cap, reuse and lifetimes live in the VfxPool addon (SG8-24). Stealth suppression stays here, it is match state."
     },
     {
      "name": "_ring",
-     "line": 9861,
+     "line": 9867,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 9866,
+     "line": 9872,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_score_act_key",
-     "line": 9869,
+     "line": 9875,
      "args": ""
     },
     {
      "name": "_score_row",
-     "line": 9874,
+     "line": 9880,
      "args": ""
     },
     {
      "name": "_score_rival_row",
-     "line": 9883,
+     "line": 9889,
      "args": "rival: Node3D",
      "doc": "Rival rows key by archetype, display normalized name plus class title (Iris, Atlas), never the Apex Champion rename."
     },
     {
      "name": "_rival_entry",
-     "line": 9900,
+     "line": 9906,
      "args": "rival_name: String",
      "doc": "Persistent rival entry for stat cards, created on first contact if an older save predates the name. Disposition re-derives from the locked seed, never invented per rival."
     },
     {
      "name": "_rival_name_of",
-     "line": 9911,
+     "line": 9917,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_rival_healed",
-     "line": 9939,
+     "line": 9945,
      "args": "_amount: float, _rival: Node3D",
      "doc": "Rival self-heal records nothing: healing on the card is player<->rival healing only (Micheal 2026-12-20)."
     },
     {
      "name": "neutral_rep_gain",
-     "line": 9952,
+     "line": 9958,
      "args": "rep: float, base: float"
     },
     {
      "name": "_neutral_rep_add",
-     "line": 9956,
+     "line": 9962,
      "args": "rival: Node3D, base: float"
     },
     {
      "name": "_neutral_rep_reset",
-     "line": 9963,
+     "line": 9969,
      "args": "rival: Node3D"
     },
     {
      "name": "_record_rival_healing",
-     "line": 9969,
+     "line": 9975,
      "args": "rival: Node3D, amount: float"
     },
     {
      "name": "_record_rival_kill",
-     "line": 9983,
+     "line": 9989,
      "args": "rival: Node3D",
      "doc": "Player kill on a rival: kills and grudge rise. Killing a rival at truce or better is betrayal, remembered as a permanent friendship cap drop (rival_state.betray)."
     },
     {
      "name": "_score_damage",
-     "line": 9996,
+     "line": 10002,
      "args": "amount: float, hit: Dictionary, body: Node3D",
      "doc": "One recording point for damage scoreboard rows. Called from rival/creature damaged and player damaged, bleed ticks included via StatusEffects damaged emit."
     },
     {
      "name": "_heal_player",
-     "line": 10024,
+     "line": 10030,
      "args": "amount: float",
      "doc": "Actual HP restored only: overheal past the bar never counts."
     },
     {
      "name": "_inherent_dagger",
-     "line": 10046,
+     "line": 10052,
      "args": "",
      "doc": "Damage reaction dispatch: applying mass lives in the damage_reaction_toolkit addon; main passes its world in as cached state/hooks and keeps thin dispatch only, same wrapper name at every damaged-signal call site. Artemis inherent dagger (Micheal 2026-12-20): the counter weapon, hers even with a bow"
     },
     {
      "name": "_rival_inherent_dagger",
-     "line": 10052,
+     "line": 10058,
      "args": "body: Node3D"
     },
     {
      "name": "_damage_hooks",
-     "line": 10060,
+     "line": 10066,
      "args": ""
     },
     {
      "name": "_on_body_damaged",
-     "line": 10147,
+     "line": 10153,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 10278,
+     "line": 10284,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_show_gambit_relic_upgrade",
-     "line": 10391,
+     "line": 10397,
      "args": "",
      "doc": "Gambit reward (Micheal 2026-12-19): Act 4 progression success turns ONE grey relic uncommon. Player picks the relic, then picks its green defense affix; luck/grind repeatable every Act 4 clear. Skip keeps grey."
     },
     {
      "name": "_gambit_pick_relic",
-     "line": 10414,
+     "line": 10420,
      "args": "relic_id: String"
     },
     {
      "name": "_show_nemesis_offer",
-     "line": 10447,
+     "line": 10453,
      "args": "",
      "doc": "Extract vs Face Nemesis after Act 4 clears. Extract keeps the Act 4 victory law: retain one, then end."
     },
     {
      "name": "_nemesis_identity",
-     "line": 10458,
+     "line": 10464,
      "args": "",
      "doc": "Nemesis identity: mirror (farm skin, worst-enemy archetype) until prestige, weekly named rival after."
     },
     {
      "name": "_face_nemesis",
-     "line": 10487,
+     "line": 10493,
      "args": "",
      "doc": "Face Nemesis: the toolkit plans the arena by disposition lookup (never rivals[0]), opens it exactly once, and this dispatch builds Act 5 and marks the duel bodies. The choice panel closes first, so no live button can rebuild the arena."
     },
     {
      "name": "_apply_nemesis_premium",
-     "line": 10603,
+     "line": 10609,
      "args": "choice: String",
      "doc": "Premium claim: the toolkit bounds it to exactly one offered choice. A refused kept-relic upgrade does not spend the claim, so another choice stays live. Claiming closes the panel and ends the run; repeat clicks land on a spent claim and do nothing, which ends the unbounded +0.5."
     },
     {
      "name": "_bat_swarm_active",
-     "line": 10642,
+     "line": 10648,
      "args": "",
      "doc": "Bat swarm boundary (Micheal 2026-12-18): bats roost until 1 minute left in the act, then swarm the player. Phase no longer gates them; dusk/night/eclipse alone do not start it."
     },
     {
      "name": "_bat_hunting",
-     "line": 10647,
+     "line": 10653,
      "args": "creature: Node3D",
      "doc": "Wild bats hunt only in the swarm; a summoned player bat (Vampiric Swarm) hunts whenever it exists."
     },
     {
      "name": "_spawn_roost_bats",
-     "line": 10649,
+     "line": 10655,
      "args": "at: Vector3"
     },
     {
      "name": "_kill_credit",
-     "line": 10722,
+     "line": 10728,
      "args": "victim: Node3D",
      "doc": "Kill credit (round ninety-three): the last hit takes the kill, DoT tick included. Indirect damage credits its owner: a summon's owner, the player for a charmed beast or shrine turret. Companions already hit as their owner."
     },
     {
      "name": "_on_rival_died",
-     "line": 10774,
+     "line": 10780,
      "args": "rival: Node3D"
     },
     {
      "name": "_stealth_kill_reset",
-     "line": 10973,
+     "line": 10979,
      "args": "killer: Variant",
      "doc": "Stealth kill resets vanish (auto L10 Nightmare Veil, promised both sides, wired round twenty-two): a kill dealt from stealth (opener stamp, fan, or still veiled) resets the vanish clock. Player dash cooldown zeroes; rival Lilith kit clock zeroes."
     },
     {
      "name": "_on_relic_kill",
-     "line": 10997,
+     "line": 11003,
      "args": "rival_kill: bool = false",
      "doc": "Crimson Aegis (Micheal 2026-12-20, still OP): rival kills only, never animal farming; grant 3 shield shaping (was 6) and it decays away."
     },
     {
      "name": "_roll_endless_gift",
-     "line": 11007,
+     "line": 11013,
      "args": "rival_kill: bool",
      "doc": "Endless heart gifts: rare drops, Endless only, saved to mail rivals for hearts at the farm mailbox."
     },
     {
      "name": "_on_creature_died",
-     "line": 11015,
+     "line": 11021,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 11134,
+     "line": 11140,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_gold_class",
-     "line": 11222,
+     "line": 11228,
      "args": "amount: int, exempt: bool = false",
      "doc": "Class economy recording (Micheal 2026-12-19): every gold / premium gem this class earns in a match lands in lifetime class stats at the same point the wallet moves. Record before earn_* so its save carries the stat too."
     },
     {
      "name": "_earn_premium_class",
-     "line": 11231,
+     "line": 11237,
      "args": "amount: int"
     },
     {
      "name": "_earn_shards",
-     "line": 11241,
+     "line": 11247,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 11274,
+     "line": 11280,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 11282,
+     "line": 11288,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 11425,
+     "line": 11431,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 11447,
+     "line": 11453,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_player_side_foe",
-     "line": 11465,
+     "line": 11471,
      "args": "rival: Node3D",
      "doc": "Player-side foe policy, one seam: friendly disposition and the nemesis ally are never targets for the player, turrets, or charmed creatures."
     },
     {
      "name": "_player_side_creature",
-     "line": 11477,
+     "line": 11483,
      "args": "creature: Node3D",
      "doc": "Player-side creature: charmed, player-team summon, or a friendly body's summon. Teammate, neutral, and nemesis ally must never hunt these (round twenty-eight: only charmed-for-friendly was excluded, so the teammate killed your bat and neutrals hunted your charmed beast)."
     },
     {
      "name": "_neutral_engage_roll",
-     "line": 11495,
+     "line": 11501,
      "args": "body: Node3D",
      "doc": "Neutral engage roll: once per rival per act, so a neutral's stance holds for the act instead of flickering per brain tick."
     },
     {
      "name": "_provoke_neutral",
-     "line": 11504,
+     "line": 11510,
      "args": "hit: Dictionary, body: Node3D",
      "doc": "Full defense: Micheal's own direct hit attempt on a neutral provokes it, dodged or soaked included, for the linger window. Autos never provoke."
     },
     {
      "name": "_foe_stamp",
-     "line": 11523,
+     "line": 11529,
      "args": ""
     },
     {
      "name": "_foe_candidates",
-     "line": 11529,
+     "line": 11535,
      "args": "body: Node3D"
     },
     {
      "name": "_foe_candidates_uncached",
-     "line": 11541,
+     "line": 11547,
      "args": "body: Node3D"
     },
     {
      "name": "_ally_candidates",
-     "line": 11664,
+     "line": 11670,
      "args": "body: Node3D",
      "doc": "Allies for heal parity: player side is the friendly teammate; a friendly rival's allies are the player plus friendly rivals; other rivals ally with rivals they do not hunt. Vesta exception (beta rule): she heals injured rivals, never the player, so a healer owner's ally list never carries the player"
     },
     {
      "name": "_ally_candidates_uncached",
-     "line": 11676,
+     "line": 11682,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 11705,
+     "line": 11711,
      "args": "body: Node3D"
     },
     {
      "name": "_portal_drive",
-     "line": 11723,
+     "line": 11729,
      "args": "rival_index: int",
      "doc": "Lively center preference (Micheal): each act the roster rivals draw seeded portal drives, eager/normal/reluctant in the old 3/2/2 proportion scaled to roster size (3 rivals: 1/1/1, 9 rivals: 4/2/3). Every rival begins to favor the center at the 1-minute-left mark and pulls hard inside 15 s; reluctan"
     },
     {
      "name": "_synergy_hooks",
-     "line": 11743,
+     "line": 11749,
      "args": "",
      "doc": "Team Synergy beta (Micheal 2026-12-18): AI Brain class synergies, then team synergy. Every class inherently helps a friend and a friend helps back. Policy (who is an ally, death-and-distance pick, cooldowns) lives in game/team_synergy.gd; bodies and effects live here. Disposition decides the team: a"
     },
     {
      "name": "_synergy_protected",
-     "line": 11785,
+     "line": 11791,
      "args": "actor: Node3D, body: Node3D"
     },
     {
      "name": "_is_player_friend",
-     "line": 11788,
+     "line": 11794,
      "args": "body: Node3D"
     },
     {
      "name": "_synergy_shield",
-     "line": 11791,
+     "line": 11797,
      "args": "body: Node3D, amount: float"
     },
     {
      "name": "_tick_team_synergy",
-     "line": 11794,
+     "line": 11800,
      "args": "delta: float"
     },
     {
      "name": "_rival_kit_hooks",
-     "line": 11808,
+     "line": 11814,
      "args": "",
      "doc": "Rival class-ability dispatch: plan plus applying live in the rival_class_abilities toolkit; main passes its world in as cached hooks and keeps thin dispatch only. Foes are the disposition-gated candidates, so a friendly rival's kit works for the player side and friendly Lilith never vanishes. An eng"
     },
     {
      "name": "_rival_class_ability",
-     "line": 11910,
+     "line": 11916,
      "args": "rival: Node3D, arch: String"
     },
     {
      "name": "_rival_tick_hooks",
-     "line": 11919,
+     "line": 11925,
      "args": "",
      "doc": "Rival tick dispatch: the per-frame rival update lives in the rival_tick_toolkit addon; main passes its world in as cached state/hooks and keeps thin dispatch only, same wrapper name at every call site. Rival relics are reassigned between acts, so they ride state, never the cached hooks; rival/spawn "
     },
     {
      "name": "_fresh_player_armor",
-     "line": 11979,
+     "line": 11985,
      "args": "",
      "doc": "Fresh-run armor, player and rivals (round twelve root: reset never cleared armor, last run's mithril walked in free and the step sat maxed). Wukong born leather is the one inherent exception."
     },
     {
      "name": "_fresh_rival_armor",
-     "line": 11987,
+     "line": 11993,
      "args": "rival: Node3D, arch: String"
     },
     {
      "name": "_tick_rival_armor",
-     "line": 12007,
+     "line": 12013,
      "args": "delta: float"
     },
     {
      "name": "_roll_endless_nemesis",
-     "line": 12054,
+     "line": 12060,
      "args": "",
      "doc": "Rival respawn in Endless: random creator skin every time, and 20% the slot secretly comes back as the nemesis. No announcement, disposition and minimap unchanged, companion guaranteed, relics topped to five for that life only. Secret nemesis roll (Micheal 2026-12-23): one roll each morning for one e"
     },
     {
      "name": "_on_rival_respawned",
-     "line": 12100,
+     "line": 12106,
      "args": "rival: Node3D",
      "doc": "Rival respawn in Endless: random creator skin every time. The morning's secret nemesis stays the nemesis through respawns that day; no new roll until tomorrow morning."
     },
     {
      "name": "_tick_rivals",
-     "line": 12118,
+     "line": 12124,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 12137,
+     "line": 12143,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 12201,
+     "line": 12207,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 12233,
+     "line": 12239,
      "args": "amount: int"
     },
     {
      "name": "_settle_relic_xp",
-     "line": 12262,
+     "line": 12268,
      "args": "",
      "doc": "Settle the day's overflow XP into class relics."
     },
     {
      "name": "_make_spectral_blade",
-     "line": 12275,
+     "line": 12281,
      "args": "",
      "doc": "Spectral blade skin: tapered violet steel, white-hot edge, gold guard, dark grip, glowing core gem. Shared meshes and materials across all three blades, shadows off, cull 44m."
     },
     {
      "name": "_collect_all_xp_orbs",
-     "line": 12348,
+     "line": 12354,
      "args": "",
      "doc": "Every live XP orb lands now, popup numbered. The relic screen pauses the world tick, so portal suck alone never got a frame when the relic triggered at 4:30 with the player already at the center: orbs sat on the ground behind the panel (Micheal 2026-12-19). Magnet distance untouched; this is act-end"
     },
     {
      "name": "_tick_orbitals",
-     "line": 12362,
+     "line": 12368,
      "args": "delta: float"
     },
     {
      "name": "_endless_at_center",
-     "line": 12491,
+     "line": 12497,
      "args": "radius: float = 12.0",
      "doc": "Endless core (round eighty-eight). One act, day clock, center shrine. The relic claim at day end is the morning gate: draft, then the next day rolls with no map rebuild and no transition."
     },
     {
      "name": "_endless_safe_expanded",
-     "line": 12496,
+     "line": 12502,
      "args": ""
     },
     {
      "name": "_endless_safe_protected",
-     "line": 12499,
+     "line": 12505,
      "args": ""
     },
     {
      "name": "_ensure_endless_safe_ring",
-     "line": 12509,
+     "line": 12515,
      "args": ""
     },
     {
      "name": "_tick_endless",
-     "line": 12534,
+     "line": 12540,
      "args": "_delta: float"
     },
     {
      "name": "_endless_turret_pos",
-     "line": 12562,
+     "line": 12568,
      "args": "slot: int"
     },
     {
      "name": "_ensure_endless_turrets",
-     "line": 12569,
+     "line": 12575,
      "args": ""
     },
     {
      "name": "_endless_fireworks",
-     "line": 12599,
+     "line": 12605,
      "args": ""
     },
     {
      "name": "_endless_draft_rivals",
-     "line": 12612,
+     "line": 12618,
      "args": ""
     },
     {
      "name": "_endless_morning",
-     "line": 12647,
+     "line": 12653,
      "args": ""
     },
     {
      "name": "_tick_run_loop",
-     "line": 12723,
+     "line": 12729,
      "args": "_delta: float"
     },
     {
      "name": "_ensure_relic_clear_circle",
-     "line": 12780,
+     "line": 12786,
      "args": ""
     },
     {
      "name": "_center_blockers",
-     "line": 12805,
+     "line": 12811,
      "args": ""
     },
     {
      "name": "_portal_blocked",
-     "line": 12825,
+     "line": 12831,
      "args": ""
     },
     {
      "name": "_record_act4_victory",
-     "line": 12832,
+     "line": 12838,
      "args": "",
      "doc": "Bank the Act Four victory once per run: victory count, difficulty unlock ceiling, class won. Settlement (shards, gambit, bring-home) still follows the Extract / arena outcome in _end_run."
     },
     {
      "name": "_complete_act",
-     "line": 12843,
+     "line": 12849,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 12896,
+     "line": 12902,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 12943,
+     "line": 12949,
      "args": "",
      "doc": "Act win: materials bank home, next act barehanded (Micheal 2026-12-22). No auto-sell; the farm shop sells by hand. Level/skills and run relics stay for the run only."
     },
     {
      "name": "_on_player_died",
-     "line": 12961,
+     "line": 12967,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_scoreboard_totals",
-     "line": 13007,
+     "line": 13013,
      "args": "",
      "doc": "Scoreboard panel lives in the scoreboard toolkit addon (modular chunk 1); main only dispatches data + hooks."
     },
     {
      "name": "_add_scoreboard",
-     "line": 13010,
+     "line": 13016,
      "args": ""
     },
     {
      "name": "_show_rival_card",
-     "line": 13021,
+     "line": 13027,
      "args": "archetype: String",
      "doc": "Rival farm stat card over the scoreboard (Micheal): tap a rival row, card opens; Back closes it and the board is exactly as it was underneath."
     },
     {
      "name": "_close_rival_card",
-     "line": 13120,
+     "line": 13126,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 13125,
+     "line": 13131,
      "args": "victory: bool"
     },
     {
      "name": "_make_results_ad",
-     "line": 13254,
+     "line": 13260,
      "args": "pid: String",
      "doc": "Results rewarded-ad button: Remove Ads claims with no ad, extras included, shared daily cap."
     },
     {
      "name": "_refresh_results_ad",
-     "line": 13277,
+     "line": 13283,
      "args": "ad_btn: Button, pid: String",
      "doc": "Results ad button refresh after a claim: label, ready-light, and disabled follow the claimable predicate (cap + cooldown + rollback)."
     },
     {
      "name": "_reset_run",
-     "line": 13286,
+     "line": 13292,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 13407,
+     "line": 13413,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 13435,
+     "line": 13441,
      "args": "delta: float"
     },
     {
      "name": "_orby_tracer_mesh",
-     "line": 13455,
+     "line": 13461,
      "args": ""
     },
     {
      "name": "_beep",
-     "line": 13470,
+     "line": 13476,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_adapt_hud_nodes",
-     "line": 13516,
+     "line": 13522,
      "args": "",
      "doc": "HUD caller adapter (round167): the catalog kit names wallets currency_a/b and paints the shield overlay inset (y68, 28 tall, soft alpha). Shipped names and the round147/150 full-height hard-blue overlay stand: alias the node dict, rename the nodes, restore border/shadow/gloss, and keep the HP gloss "
     },
     {
      "name": "_fix_shield_overlay",
-     "line": 13554,
+     "line": 13560,
      "args": "bubble: float",
      "doc": "Catalog update repaints the overlay inset every call; restore shipped geometry after it: full HP bar height (y66, 32 tall), right edge x462, hard alpha, gloss 7 tall. Width math stays catalog."
     },
     {
      "name": "_build_hotbar",
-     "line": 13577,
+     "line": 13583,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar construction/wiring lives in the HUD toolkit addon; hooks apply consumable/slot outcomes here."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 13594,
+     "line": 13600,
      "args": ""
     },
     {
      "name": "_eat_brought_meal_now",
-     "line": 13601,
+     "line": 13607,
      "args": "",
      "doc": "Brought meal auto-eats when no food buff (07:13); uneaten survives death because it lives in meta."
     },
     {
      "name": "_auto_eat_brought_meal",
-     "line": 13609,
+     "line": 13615,
      "args": ""
     },
     {
      "name": "_apply_armor_stats",
-     "line": 13624,
+     "line": 13630,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 13649,
+     "line": 13655,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 13664,
+     "line": 13670,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 13735,
+     "line": 13741,
      "args": "act_seed: int",
      "doc": "Creatures: bats swarm at 1 minute left, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts. Seasonal plan (2026-12-18): live season scales common counts and adds its signature animal (fawn/boar/stag/wolf). Creature spawn as a resumable state machine: prepare (fr"
     },
     {
      "name": "_creatures_step",
-     "line": 13740,
+     "line": 13746,
      "args": "act_seed: int"
     },
     {
      "name": "_cc_update",
-     "line": 13842,
+     "line": 13848,
      "args": "body: Node3D, cc_time: float",
      "doc": "CC tick with shipped stacking-slot visuals (round165): catalog cc_visuals reads only the single slow slot; shipped law also reads rope trap as root coils and disengage as slow ring. Mirror those slots into slow_left for the visual read only, restore exact after, movement code never sees the mirror."
     },
     {
      "name": "_tick_creatures",
-     "line": 13879,
+     "line": 13885,
      "args": "_delta: float"
     }
    ],
@@ -18044,38 +18058,6 @@
    }
   },
   {
-   "path": "game/tool_poses.gd",
-   "kind": "gd",
-   "lines": 57,
-   "bytes": 2473,
-   "functions": [
-    {
-     "name": "pose",
-     "line": 31,
-     "args": "tool: String"
-    },
-    {
-     "name": "head_angle_deg",
-     "line": 36,
-     "args": "head_tilt: float",
-     "doc": "Angle between tool head plane and handle, degrees. The hoe bug was 90 - 66 = 24 degrees, folded acute. Healthy is 55..90."
-    },
-    {
-     "name": "valid",
-     "line": 39,
-     "args": "tool: String"
-    }
-   ],
-   "signals": [],
-   "consts": [
-    "POSES"
-   ],
-   "exports": [],
-   "refs": [],
-   "extends": "RefCounted",
-   "doc": "Farm tool poses as data, extracted after Micheal's hoe report: blade folded acute (-1.15 rad) and arms behind his back (-0.9). Rules every pose must pass, pinned in test_animation_batch18: tool head angle off handle never acute-folded, grips always forward of torso (arm X positive), swing arc never overhead. Audit 2026-12-16: farm.gd has ONLY the hoe pose. Watering can, fishing rod, and seed scatter have no tool visual or arm pose yet; their targets below are ready for whoever builds them. Farm call sites when wiring: var pose := ToolPoses.pose(\"hoe\") blade.rotation.x = pose[\"head_tilt\"] arm.rotation.x = pose[\"grip_l\"] + swing * pose[\"grip_swing\"] hoe.rotation.x = pose[\"arc_base\"] + swing * pose[\"arc_amp\"]"
-  },
-  {
    "path": "game/touch_bindings_ui.gd",
    "kind": "gd",
    "lines": 181,
@@ -20761,6 +20743,16 @@
    "extends": "EditorPlugin"
   },
   {
+   "path": "addons/anim/README.md",
+   "kind": "md",
+   "lines": 65,
+   "bytes": 2868,
+   "headings": [
+    "Anim"
+   ],
+   "doc": "Procedural life before any rig exists. No skeletal animation; nodes move the visual themselves. Nothing here is an autoload or a `class_name`: preload the script and instantiate it."
+  },
+  {
    "path": "addons/anim/capsule_anim.gd",
    "kind": "gd",
    "lines": 49,
@@ -20802,78 +20794,84 @@
   {
    "path": "addons/anim/class_signatures.gd",
    "kind": "gd",
-   "lines": 242,
-   "bytes": 8947,
+   "lines": 269,
+   "bytes": 9610,
    "functions": [
     {
      "name": "_ready",
-     "line": 28,
+     "line": 41,
      "args": ""
     },
     {
      "name": "_mat",
-     "line": 32,
+     "line": 45,
      "args": "color: Color, alpha: float"
     },
     {
      "name": "_host",
-     "line": 39,
+     "line": 52,
      "args": ""
     },
     {
      "name": "_spawn",
-     "line": 42,
+     "line": 55,
      "args": "node: Node3D, at: Vector3, life: float, vel := Vector3.ZERO, spin := 0.0"
     },
     {
      "name": "_box",
-     "line": 47,
+     "line": 60,
      "args": "size: Vector3, color: Color, alpha: float"
     },
     {
      "name": "fan_of_knives",
-     "line": 57,
+     "line": 70,
      "args": "",
      "doc": "Climber: radial knives."
     },
     {
+     "name": "_ghost",
+     "line": 84,
+     "args": "color: Color",
+     "doc": "Body-shaped afterimage: a capsule, not a box, so the ghost reads as the body that left. Junk sizes clamp positive."
+    },
+    {
      "name": "blink_fx",
-     "line": 69,
+     "line": 98,
      "args": "from: Vector3, to: Vector3",
      "doc": "Mage: afterimage at origin, beam to destination."
     },
     {
      "name": "rocket_fx",
-     "line": 90,
+     "line": 110,
      "args": "",
      "doc": "Bomber: smoke trail while rising, scorch ring at launch."
     },
     {
      "name": "shield_slam_fx",
-     "line": 108,
+     "line": 130,
      "args": "",
      "doc": "Shield: directional dust and ground cracks on slam landing."
     },
     {
      "name": "monk_ribbon",
-     "line": 126,
+     "line": 151,
      "args": "",
      "doc": "Monk: expanding wind ribbon while spinning."
     },
     {
      "name": "monk_whiff",
-     "line": 137,
+     "line": 162,
      "args": "",
      "doc": "Monk whiff: dull grey ring, half size, fast fade."
     },
     {
      "name": "_particles",
-     "line": 147,
+     "line": 172,
      "args": "color: Color, amount: int, lifetime: float, speed: float"
     },
     {
      "name": "_process",
-     "line": 171,
+     "line": 196,
      "args": "delta: float"
     }
    ],
@@ -20887,7 +20885,7 @@
     "res://addons/anim/haptics.gd"
    ],
    "extends": "Node",
-   "doc": "Class signature VFX, self-detecting so main only needs one hook: player.set_class(class_id) at run start. Events are read off the body itself: teleport jump (Mage blink), velocity spike (Bomber rocket), fan_left meta reset (Climber), spin_offset (Monk), glide state (Archer), hard landing (Shield)."
+   "doc": "Class signature VFX, self-detecting so main only needs one hook: player.set_class(class_id) at run start. Events are read off the body itself: teleport jump (Mage blink), velocity spike (Bomber rocket), fan_left meta reset (Climber), spin_offset (Monk), glide state (Archer), hard landing (Shield). Caller tuning. Particle counts ship at the halved phone-lag defaults; raise them per game if the budget allows. The blink ghost is body-shaped, not a box."
   },
   {
    "path": "addons/anim/draft_reveal.gd",
@@ -21016,63 +21014,57 @@
   {
    "path": "addons/anim/frost_crystals.gd",
    "kind": "gd",
-   "lines": 93,
-   "bytes": 3366,
+   "lines": 153,
+   "bytes": 4907,
    "functions": [
     {
      "name": "_ready",
-     "line": 15,
+     "line": 31,
      "args": "",
-     "doc": "Pausable: main is PROCESS_MODE_ALWAYS, and inheriting it thawed the crystals visually during pause while the freeze itself stayed frozen (round fourteen audit)."
+     "doc": "Pausable: a parent running PROCESS_MODE_ALWAYS would thaw the crystals visually during pause while the hold itself stayed frozen."
     },
     {
      "name": "_crystal",
-     "line": 19,
+     "line": 44,
      "args": "height: float"
     },
     {
-     "name": "erupt",
-     "line": 36,
-     "args": "center: Vector3, radius: float = 3.2, count: int = 14",
-     "doc": "Ring of crystals erupting around the caster."
-    },
-    {
-     "name": "attach_feet",
-     "line": 54,
-     "args": "target: Node3D, duration: float = FREEZE_SECONDS",
-     "doc": "Crystals locked around a hit target's feet for the freeze."
-    },
-    {
      "name": "feet_count",
-     "line": 68,
+     "line": 122,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 71,
+     "line": 125,
      "args": "delta: float"
     },
     {
      "name": "tick",
-     "line": 74,
+     "line": 128,
      "args": "delta: float"
     },
     {
      "name": "shatter",
-     "line": 86,
+     "line": 143,
      "args": "entry: Dictionary",
-     "doc": "Thaw: shards burst outward and free."
+     "doc": "Hold over: shards burst outward and free. Junk or already-shattered entries are inert."
     }
    ],
    "signals": [],
-   "consts": [
-    "FREEZE_SECONDS",
-    "ICE"
+   "consts": [],
+   "exports": [
+    "tint",
+    "hold_seconds",
+    "erupt_count",
+    "erupt_radius",
+    "feet_shards",
+    "feet_radius",
+    "auto_free",
+    "rng_seed"
    ],
-   "exports": [],
    "refs": [],
    "extends": "Node3D",
-   "doc": "Frost crystals, Micheal's Frost Nova animation: blue frozen crystals erupt around the Mage on cast, hit characters get crystals around their feet showing locked to ground for the freeze duration, shatter on thaw. Pausable: main is PROCESS_MODE_ALWAYS, and inheriting it thawed the crystals visually during pause while the freeze itself stayed frozen (round fourteen audit)."
+   "doc": "Frost crystals: crystal shards erupt in a ring around a caster, lock around a hit target's feet for a hold duration, then shatter. The game owns what a freeze means; this node owns only the visual and its clock.  Caller look: tint is the crystal color, counts, radii and hold_seconds are caller vars shipping the settled defaults (ring 14 at 3.2, 7 feet shards, 3s hold). Junk counts/radii/durations clamp, a missing target is inert, and rng_seed makes shard heights repeatable. Pausable: a parent running PROCESS_MODE_ALWAYS would thaw the crystals visually during pause while the hold itself stayed frozen."
   },
   {
    "path": "addons/anim/haptics.gd",
@@ -21309,119 +21301,134 @@
   {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
-   "lines": 712,
-   "bytes": 27064,
+   "lines": 770,
+   "bytes": 28900,
    "functions": [
     {
      "name": "_joint_root",
-     "line": 39,
+     "line": 43,
      "args": "",
      "doc": "Creator bodies: rig is the Character root (feet pivot, so death fall takes the whole body), joints live under its Rig child. Primitive skins: rig IS the joint container."
     },
     {
      "name": "_capture_rig_base",
-     "line": 47,
+     "line": 51,
      "args": ""
     },
     {
+     "name": "_finite_or",
+     "line": 73,
+     "args": "value: float, fallback: float"
+    },
+    {
+     "name": "_clean_speed",
+     "line": 78,
+     "args": "speed: float"
+    },
+    {
      "name": "follow_through",
-     "line": 75,
+     "line": 99,
      "args": "p: float",
      "doc": "Follow-through curve over attack progress p."
     },
     {
      "name": "gait_band_for",
-     "line": 85,
+     "line": 109,
      "args": "speed: float"
     },
     {
      "name": "knee_amp_for",
-     "line": 97,
+     "line": 122,
      "args": "speed: float",
      "doc": "Knee flexion amplitude (radians) by speed, smoothstep blended across the gates: walk ~0.55, jog ~0.95, sprint heel-kick ~1.4. Zero at idle."
     },
     {
      "name": "knee_bend_at",
-     "line": 107,
+     "line": 133,
      "args": "phase: float, amp: float",
      "doc": "One leg's knee bend at gait phase. Leg hip angle is amp*sin(phase); swing-through is phase ~0 (passing neutral moving forward), heel strike pi/2. Bend peaks just after neutral, straightens for heel strike, small stance bend while the leg carries weight."
     },
     {
      "name": "flinch",
-     "line": 114,
+     "line": 142,
      "args": "world_dir: Vector3 = Vector3.ZERO, crit: bool = false",
      "doc": "Directional recoil. world_dir is the direction the hit travels. A frontal hit throws head/arms back; a side hit rolls the pose."
     },
     {
+     "name": "_flash_material",
+     "line": 164,
+     "args": "crit: bool",
+     "doc": "Brief material_overlay flash. Overlay, never the cached skin materials, so shared textures/materials stay untouched. Per-instance materials: one body's flash color caller var never mutates another body's flash."
+    },
+    {
      "name": "hit_flash",
-     "line": 133,
-     "args": "crit: bool = false",
-     "doc": "Brief material_overlay flash. Overlay, never the cached skin materials, so shared textures/materials stay untouched."
+     "line": 178,
+     "args": "crit: bool = false"
     },
     {
      "name": "_collect_flash_meshes",
-     "line": 154,
+     "line": 191,
      "args": "node: Node"
     },
     {
      "name": "_clear_flash",
-     "line": 160,
+     "line": 197,
      "args": ""
     },
     {
      "name": "start_death_fall",
-     "line": 167,
+     "line": 205,
      "args": "duration: float = 0.45",
      "doc": "Death fall: caller disables brain/collision immediately; the visual falls back, sinks, then hides. Respawn calls reset_pose."
     },
     {
      "name": "reset_pose",
-     "line": 176,
+     "line": 214,
      "args": ""
     },
     {
      "name": "play",
-     "line": 204,
+     "line": 252,
      "args": "weapon: Resource"
     },
     {
      "name": "play_farm",
-     "line": 215,
+     "line": 268,
      "args": "weapon: Resource, interval: float",
      "doc": "Farm swing: full swing completes exactly on the farm interval. Combat timing stopped farming animation two ways: axe/pickaxe 0.48s anim restarted at the 0.35s farm tick before the chop landed, fists 0.18s anim idled half the interval, and instant farm never called play at all."
     },
     {
      "name": "_process",
-     "line": 219,
+     "line": 273,
      "args": "delta: float"
     },
     {
      "name": "pose",
-     "line": 267,
+     "line": 322,
      "args": "speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false, pose_flag: String = \"\", class_id: String = \"\"",
      "doc": "Set every joint for one instant. p runs 0 to 1 through an attack."
     },
     {
      "name": "_animate_signature",
-     "line": 626,
+     "line": 684,
      "args": "speed: float",
      "doc": "Signature life (round 113): Lilith wings flare with follow-through and breathe at idle, Atlas armillary rings spin slowly, any cape flares past the strike and streams with speed. Parts cached per rig; base rotations stored in meta on first sight."
     },
     {
      "name": "show_weapon",
-     "line": 674,
+     "line": 732,
      "args": "title: String",
      "doc": "Put the weapon in the hand. HeldWeapon is the single owner: one visual at the Hand, detailed mesh or box, never both. Bows left hand, the rest right."
     },
     {
      "name": "held_origin",
-     "line": 683,
+     "line": 741,
      "args": "",
      "doc": "World position of the held weapon's tip end (staff box is ~1.1 long, grip at origin, blade up local -Y in box space; tip reads half a metre past the grip along the node's up). Falls back to chest height over the rig root when fists."
     },
     {
      "name": "set_held_fade",
-     "line": 711,
+     "line": 769,
      "args": "fade: float",
      "doc": "Stealth fade rides the owner, so swaps re-fade."
     }
@@ -21439,7 +21446,7 @@
     "res://addons/held_weapon/held_weapon.gd"
    ],
    "extends": "Node",
-   "doc": "Procedural walk and attacks for jointed skins. Cosmetic only: hit timing stays with the Attacker. Front is -z; a positive x rotation swings a hanging limb forward. One shared table: a dict literal here allocated per body per frame (creature cost slice). Creator bodies: rig is the Character root (feet pivot, so death fall takes the whole body), joints live under its Rig child. Primitive skins: rig IS the joint container."
+   "doc": "Procedural walk and attacks for jointed skins, tweaked for the game: pantheon class flavor, held_weapon single owner, kind gaits, pose flags, follow-through and eased attack curves are shipped law. Catalog junk guards and caller vars merged round 171, defaults exact shipped feel. Cosmetic only: hit timing stays with the Attacker. Front is -z; a positive x rotation swings a hanging limb forward. One shared table: a dict literal here allocated per body per frame (creature cost slice). Creator bodies: rig is the Character root (feet pivot, so death fall takes the whole body), joints live under its Rig child. Primitive skins: rig IS the joint container."
   },
   {
    "path": "addons/anim/pantheon_identity.gd",
@@ -21495,59 +21502,65 @@
   {
    "path": "addons/anim/shield_bubble.gd",
    "kind": "gd",
-   "lines": 148,
-   "bytes": 4737,
+   "lines": 180,
+   "bytes": 5820,
    "functions": [
     {
      "name": "_ready",
-     "line": 17,
+     "line": 21,
      "args": ""
     },
     {
      "name": "bind_health",
-     "line": 39,
+     "line": 43,
      "args": "health: Node"
     },
     {
      "name": "_find_health",
-     "line": 43,
+     "line": 47,
      "args": ""
     },
     {
      "name": "shield_fraction",
-     "line": 55,
+     "line": 61,
      "args": ""
     },
     {
+     "name": "_num",
+     "line": 85,
+     "args": "v: Variant",
+     "doc": "Numeric read or NAN: junk never becomes a number."
+    },
+    {
      "name": "bubble_visible",
-     "line": 71,
+     "line": 91,
      "args": ""
     },
     {
      "name": "tint_for",
-     "line": 77,
+     "line": 97,
      "args": "class_id: String",
      "doc": "Class tints distinct at a glance: Merlin ice cyan / pale arcane (Micheal 2026-12-21 06:32 EST), Shield gold amber, everyone else arcane blue."
     },
     {
      "name": "fit_for",
-     "line": 91,
+     "line": 111,
      "args": "class_id: String",
      "doc": "Bubble fit per pantheon silhouette: Merlin hat tall, Atlas globe crown, Lilith wings wide, Hyperion halo. Micheal: Merlin bubble must fit body/hat, not clip it."
     },
     {
      "name": "bubble_alpha",
-     "line": 108,
+     "line": 128,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 111,
+     "line": 131,
      "args": "delta: float"
     },
     {
      "name": "tick",
-     "line": 114,
+     "line": 134,
      "args": "delta: float"
     }
    ],
@@ -21556,7 +21569,7 @@
    "exports": [],
    "refs": [],
    "extends": "Node3D",
-   "doc": "Bulwark shield bubble visual, Hero port. Self-detecting: finds a sibling Health node (shield/shield_max) under the same body and renders the bubble around it. No scene wiring needed beyond add_child. Invisible at zero shield, alpha tracks fraction, pulses when a hit is soaked, flashes on break, shimmers on refill."
+   "doc": "Shield bubble visual, tweaked for the game: class tints and silhouette fit are shipped law (Merlin cyan, Atlas gold, Vesta green), alpha tracks fraction at the shipped 0.18 slope. Self-detecting: finds a sibling Health node (shield/shield_max or bubble_total/bubble_cap pools) under the same body. Invisible at zero shield, pulses when a hit is soaked, flashes on break, shimmers on refill. Catalog junk guards merged round 171; catalog tint/fit caller vars not taken, class tables below are the caller."
   },
   {
    "path": "addons/anim/summary_timeline.gd",
@@ -21650,6 +21663,38 @@
    "refs": [],
    "extends": "Node",
    "doc": "Death/victory summary reveal timeline, as data. Scene wiring in main.gd _end_run: var timeline := SummaryTimeline.new(); add_child(timeline) timeline.step_revealed.connect(func(id): rows[id].visible = true) timeline.start(victory) # per frame: for id in rows: rows[id].modulate.a = timeline.alpha(id) # tap anywhere: timeline.skip() Buttons reveal last and stay disabled until then, so a stray tap cannot restart before the player sees what they earned. id -> [delay_seconds, duration_seconds]"
+  },
+  {
+   "path": "addons/anim/tool_poses.gd",
+   "kind": "gd",
+   "lines": 57,
+   "bytes": 2473,
+   "functions": [
+    {
+     "name": "pose",
+     "line": 31,
+     "args": "tool: String"
+    },
+    {
+     "name": "head_angle_deg",
+     "line": 36,
+     "args": "head_tilt: float",
+     "doc": "Angle between tool head plane and handle, degrees. The hoe bug was 90 - 66 = 24 degrees, folded acute. Healthy is 55..90."
+    },
+    {
+     "name": "valid",
+     "line": 39,
+     "args": "tool: String"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "POSES"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Farm tool poses as data, extracted after Micheal's hoe report: blade folded acute (-1.15 rad) and arms behind his back (-0.9). Rules every pose must pass, pinned in test_animation_batch18: tool head angle off handle never acute-folded, grips always forward of torso (arm X positive), swing arc never overhead. Audit 2026-12-16: farm.gd has ONLY the hoe pose. Watering can, fishing rod, and seed scatter have no tool visual or arm pose yet; their targets below are ready for whoever builds them. Farm call sites when wiring: var pose := ToolPoses.pose(\"hoe\") blade.rotation.x = pose[\"head_tilt\"] arm.rotation.x = pose[\"grip_l\"] + swing * pose[\"grip_swing\"] hoe.rotation.x = pose[\"arc_base\"] + swing * pose[\"arc_amp\"]"
   },
   {
    "path": "addons/anim/unlock_reveal.gd",
@@ -21760,83 +21805,93 @@
   {
    "path": "addons/anim/vfx_pool.gd",
    "kind": "gd",
-   "lines": 239,
-   "bytes": 8153,
+   "lines": 293,
+   "bytes": 10070,
    "functions": [
     {
-     "name": "burst_amount",
-     "line": 39,
-     "args": "requested: int",
-     "doc": "Requested count -> spawned count. Exact up to 24, then half-rate compression to the 48 ceiling: 36->30, 48->36, 64->44, 80->48. Monotonic, so bigger asks always read bigger, and the budget ceiling is exact."
-    },
-    {
      "name": "stats",
-     "line": 45,
+     "line": 63,
      "args": ""
     },
     {
      "name": "ring_scale",
-     "line": 61,
+     "line": 80,
      "args": "radius: float, t: float",
-     "doc": "Ring scale rule: radius grows in XZ only, thickness stays thin. The old uniform Vector3(r, r, r) fattened the torus as it grew."
+     "doc": "Ring scale rule: radius grows in XZ only, thickness stays thin. The old uniform Vector3(r, r, r) fattened the torus as it grew. Junk radius/t read safe."
+    },
+    {
+     "name": "_clean_at",
+     "line": 86,
+     "args": "at: Vector3"
+    },
+    {
+     "name": "_cap_for",
+     "line": 92,
+     "args": "kind: String"
+    },
+    {
+     "name": "_life_for",
+     "line": 95,
+     "args": "kind: String"
     },
     {
      "name": "ring",
-     "line": 91,
-     "args": "at: Vector3, color: Color, radius: float"
+     "line": 127,
+     "args": "at: Vector3, color: Color, radius: float",
+     "doc": "Returns the ring node, or null when dropped at cap."
     },
     {
      "name": "_place",
-     "line": 107,
+     "line": 144,
      "args": "node: Node3D, at: Vector3",
      "doc": "Global placement when in tree; local before first frame (pool sits at the scene origin) instead of erroring on get_global_transform outside the tree."
     },
     {
      "name": "acquire",
-     "line": 115,
+     "line": 153,
      "args": "kind: String, priority: int = 0",
-     "doc": "priority is the spawned burst amount (0 for rings, which always recycle their oldest). Null means dropped."
+     "doc": "priority is the spawned burst amount (0 for rings, which always recycle their oldest). Null means dropped or an unknown kind."
     },
     {
      "name": "release",
-     "line": 144,
+     "line": 186,
      "args": "node: Node3D"
     },
     {
      "name": "clear_live",
-     "line": 156,
+     "line": 200,
      "args": "",
-     "doc": "Act cleanup: every live burst/ring retires to the free list, hidden. Pool nodes survive across acts by design; freeing them left invalid entries and bursts died after Act 2 (the old main-pool lag bug)."
+     "doc": "Scene cleanup: every live burst/ring retires to the free list, hidden. Pool nodes survive across scenes by design; freeing them left invalid entries and bursts died after the first transition."
     },
     {
      "name": "_live_count",
-     "line": 162,
+     "line": 206,
      "args": "kind: String"
     },
     {
      "name": "_retire",
-     "line": 175,
+     "line": 219,
      "args": "entry: Dictionary"
     },
     {
      "name": "_process",
-     "line": 184,
+     "line": 229,
      "args": "delta: float"
     },
     {
      "name": "tick",
-     "line": 188,
+     "line": 234,
      "args": "delta: float",
-     "doc": "Advance lifetimes. Separate from _process so pins can drive time."
+     "doc": "Advance lifetimes. Separate from _process so pins can drive time. Junk or negative delta advances nothing."
     },
     {
      "name": "_make_burst",
-     "line": 202,
+     "line": 254,
      "args": ""
     },
     {
      "name": "_make_ring",
-     "line": 227,
+     "line": 281,
      "args": ""
     }
    ],
@@ -21845,13 +21900,14 @@
     "CAPS",
     "BURST_LIFE",
     "RING_LIFE",
+    "AMOUNT_MIN",
     "AMOUNT_EXACT_MAX",
     "AMOUNT_MAX"
    ],
    "exports": [],
    "refs": [],
    "extends": "Node",
-   "doc": "Pooled burst/ring VFX, the single owner for match bursts and shockwave rings. Scene wiring is two call sites: var vfx := VfxPool.new(); add_child(vfx) vfx.burst(at, color, amount, speed)   # replaces _burst body vfx.ring(at, color, radius)           # replaces _ring body Nodes are reused and capped per kind. Stats prove pooling actually happens; a preload with no instance proves nothing.  Burst amount is tiered, never flat-clamped (SG8-24: the old main pool clamped every burst to 16 in a pool of 8, so an 80-particle explosion read exactly like a 10-particle farm spark, and the comment claiming cap 24 was a lie). Small bursts keep their exact count; big moments compress sublinearly to a hard ceiling, so the worst-case live particle budget stays bounded and known: CAPS.burst * AMOUNT_MAX.  Cap policy is priority-aware: at cap, a burst recycles the smallest live burst (oldest on a tie) only when it is at least that big. A farm spark never kills a live explosion; it is dropped and counted in stats()[\"dropped\"] instead. Requested count -> spawned count. Exact up to 24, then half-rate compression to the 48 ceiling: 36->30, 48->36, 64->44, 80->48. Monotonic, so bigger asks always read big"
+   "doc": "Pooled burst/ring VFX. Scene wiring is two call sites: var vfx := VfxPool.new(); add_child(vfx) vfx.burst(at, color, amount, speed) vfx.ring(at, color, radius) Nodes are reused and capped per kind. Stats prove pooling actually happens; a preload with no instance proves nothing.  Burst amount is tiered, never flat-clamped: small bursts keep their exact count, big moments compress sublinearly to a hard ceiling, so the worst-case live particle budget stays bounded and known: burst_cap * amount_max. A flat clamp makes an explosion read exactly like a spark.  Cap policy is priority-aware: at cap, a burst recycles the smallest live burst (oldest on a tie) only when it is at least that big. A spark never kills a live explosion; it is dropped, counted in stats()[\"dropped\"], and burst() returns null. Callers null-check the return.  Caps, lives and tiers are caller vars. Defaults preserve the clean feel; a faster game sets burst_life, ring_cap and friends instead of forking the addon. Requested count -> spawned count. Exact up to the gate, then half-rate compression to the ceiling: with defaults 36->30, 48->36, 64->44, 80->48. Monotonic, so bigger asks always read bigger, and the budget ceil"
   },
   {
    "path": "addons/hero_controller/README.md",
@@ -33105,8 +33161,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 69,
-   "bytes": 3372
+   "lines": 74,
+   "bytes": 3607
   },
   {
    "path": "tests/compliance_gate.py",
@@ -35400,6 +35456,31 @@
    ],
    "extends": "SceneTree",
    "doc": "Round sixteen eyes-on: plots from a tampered save after SaveClean. Valid full herb stands, the junk row renders as an empty bed in its own spot, valid watered mint stands. Positions never shift. Phone aspect. xvfb-run godot --resolution 1280x720 -s tests/round16_gaps_shot.gd"
+  },
+  {
+   "path": "tests/round171_anim_shot.gd",
+   "kind": "gd",
+   "lines": 107,
+   "bytes": 3154,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 50,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Shield",
+    "Sig"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/class_signatures.gd",
+    "res://addons/anim/shield_bubble.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round171 eyes: shield bubbles per class tint/fit and blink ghost capsule, enlarged frame check. xvfb-run godot --resolution 1600x900 \\ -s tests/round171_anim_shot.gd"
   },
   {
    "path": "tests/round17_gaps_shot.gd",
@@ -38652,7 +38733,7 @@
    "path": "tests/test_animation_batch18.gd",
    "kind": "gd",
    "lines": 32,
-   "bytes": 1287,
+   "bytes": 1294,
    "functions": [
     {
      "name": "check",
@@ -38671,7 +38752,7 @@
    ],
    "exports": [],
    "refs": [
-    "res://game/tool_poses.gd"
+    "res://addons/anim/tool_poses.gd"
    ],
    "extends": "SceneTree",
    "doc": "Batch 18 pins: farm tool poses, hoe-bug regression. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch18.gd"
@@ -51900,6 +51981,38 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred seventy (Micheal 2026-12-29): Scavenger alignment slice ten, hero_controller alone. Shared abilities/plugin already identical. hero_feel and jump_logic sync byte-identical (junk guards, jump_air_speed_scale, pixel_units); shipped 1.5x jump stays at the callers (rival and creature feel apex 0.38/1.5, air scale 1.5, 2D feel pixel_units). Motor takes catalog junk guards only: shipped law stays (slow_mult fold and cap, slope traversal and stick, bounce snap, bat flight height above ground, 0.4 wall-like step, climb watchdog and fan probe, lag gates), so the addon is diverged-approved exact. Catalog-only camera_framing, hero_input and orbit_camera omitted: shipped camera and input are game-side, no dead camera or input surface."
+  },
+  {
+   "path": "tests/test_overnight_round171_1219.gd",
+   "kind": "gd",
+   "lines": 227,
+   "bytes": 7169,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 53,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Frost",
+    "Vfx",
+    "Shield",
+    "Limb",
+    "Sig"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/class_signatures.gd",
+    "res://addons/anim/frost_crystals.gd",
+    "res://addons/anim/limb_anim.gd",
+    "res://addons/anim/shield_bubble.gd",
+    "res://addons/anim/tool_poses.gd",
+    "res://addons/anim/vfx_pool.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred seventy-one (Micheal 2026-12-29): Scavenger alignment slice eleven, anim alone. Five diverged shared files two-way merged: frost_crystals and vfx_pool sync byte-identical (shipped vfx caps/lives stay at the main caller), class_signatures, shield_bubble and limb_anim take catalog junk guards and caller vars while shipped law stays (haptics path, class tint/fit/alpha, pantheon limbs, held_weapon owner), so the addon lands diverged-approved exact. Catalog-only tool_poses brought in: farm already ships it. Consumer-only haptics and pantheon_identity stay."
   },
   {
    "path": "tests/test_overnight_round17_1219.gd",

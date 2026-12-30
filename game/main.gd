@@ -9845,6 +9845,12 @@ func _beam_cylinder(from: Vector3, to: Vector3, color: Color) -> void:
 func _ensure_vfx_pool() -> Node:
 	if _vfx_pool == null or not is_instance_valid(_vfx_pool):
 		_vfx_pool = VfxPool.new()
+		# Shipped feel at the caller (round 171):
+		# catalog defaults are ring 8, burst life
+		# 0.85, particle life 0.7.
+		_vfx_pool.ring_cap = 16
+		_vfx_pool.burst_life = 0.6
+		_vfx_pool.particle_lifetime = 0.45
 		_vfx_pool.name = "VfxPool"
 		_vfx_pool.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(_vfx_pool)

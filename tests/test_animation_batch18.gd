@@ -2,7 +2,7 @@ extends SceneTree
 ## Batch 18 pins: farm tool poses, hoe-bug regression.
 ## Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch18.gd
 
-const ToolPoses := preload("res://game/tool_poses.gd")
+const ToolPoses := preload("res://addons/anim/tool_poses.gd")
 
 var failures := 0
 

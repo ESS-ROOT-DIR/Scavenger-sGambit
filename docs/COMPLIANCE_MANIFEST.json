@@ -1,7 +1,7 @@
 {
  "catalog_commit": "769568c",
  "catalog_mirror_commit": "b1d69a3",
- "audited": "round170 alignment slice ten 2026-12-29",
+ "audited": "round171 alignment slice eleven 2026-12-29",
  "addons": {
   "ai": {
    "status": "diverged-debt",
@@ -9,9 +9,9 @@
    "vendored_from": ""
   },
   "anim": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
+   "status": "diverged-approved",
+   "reason": "tweaked for the game, catalog junk guards and caller vars merged round171: frost_crystals, vfx_pool and tool_poses byte-identical (shipped vfx ring cap 16, burst life 0.6, particle lifetime 0.45 at main caller; tool_poses brought in, farm ships it, game copy deleted); class_signatures catalog form except haptics preload stays consumer addons/anim/haptics.gd; shield_bubble class tints, silhouette fit and 0.18 alpha slope shipped law, catalog tint/fit vars would regress Merlin cyan, Atlas gold, Vesta green and hat fit; limb_anim pantheon flavor, held_weapon single owner, kind gaits, pose flags, follow-through, play_farm and eased attack curves shipped law catalog generic regresses each; consumer-only haptics and pantheon_identity stay, generic upstream value pattern vocabulary and roster table shape only",
+   "vendored_from": "b1d69a3"
   },
   "armor_toolkit": {
    "status": "diverged-debt",

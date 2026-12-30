@@ -66,4 +66,9 @@
 # byte-identical, checker measured debt 23 to 22.
 # Ratchet lowered to the measured 22, may only fall
 # from here.
-22
+# Round171 alignment slice eleven: anim
+# diverged-approved exact (frost/vfx/tool_poses
+# identical, signatures/shield/limb shipped law),
+# checker measured debt 22 to 21. Ratchet lowered
+# to the measured 21, may only fall from here.
+21

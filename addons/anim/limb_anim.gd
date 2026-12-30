@@ -1,8 +1,12 @@
 extends Node
 const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
-## Procedural walk and attacks for jointed skins. Cosmetic only: hit
-## timing stays with the Attacker. Front is -z; a positive x rotation
-## swings a hanging limb forward.
+## Procedural walk and attacks for jointed skins, tweaked for
+## the game: pantheon class flavor, held_weapon single owner,
+## kind gaits, pose flags, follow-through and eased attack
+## curves are shipped law. Catalog junk guards and caller vars
+## merged round 171, defaults exact shipped feel. Cosmetic
+## only: hit timing stays with the Attacker. Front is -z; a
+## positive x rotation swings a hanging limb forward.
 
 const HeldWeapon := preload("res://addons/held_weapon/held_weapon.gd")
 const ATTACK_TIME := 0.3
@@ -53,6 +57,26 @@ func _capture_rig_base() -> void:
 var _death_left := 0.0
 var _death_total := 0.45
 var show_held := true
+## Caller tuning, defaults are the settled feel.
+var flinch_strength := 1.0
+var crit_flinch_strength := 1.25
+var flinch_decay := 6.0
+var flash_color := Color(1.0, 0.3, 0.22, 0.55)
+var crit_flash_color := Color(1.0, 0.85, 0.35, 0.75)
+var flash_time := 0.08
+var crit_flash_time := 0.12
+var death_fall_angle := -1.35
+var death_sink := 0.35
+var _flash_mat: StandardMaterial3D
+var _flash_crit_mat: StandardMaterial3D
+
+static func _finite_or(value: float, fallback: float) -> float:
+	if is_nan(value) or is_inf(value):
+		return fallback
+	return value
+
+static func _clean_speed(speed: float) -> float:
+	return maxf(_finite_or(speed, 0.0), 0.0)
 ## Gait band from actual speed (Micheal 2026-12-18: no
 ## bending knees, gates at different speeds wonky). Creator
 ## rigs carry Knee/Elbow/Foot joints; pose() bends them by
@@ -73,7 +97,7 @@ var _sig_cape: Node3D
 
 ## Follow-through curve over attack progress p.
 static func follow_through(p: float) -> float:
-	if p < 0.5 or p >= 1.0:
+	if not is_finite(p) or p < 0.5 or p >= 1.0:
 		return 0.0
 	var t := (p - 0.5) / 0.5
 	return sin(PI * t)
@@ -83,6 +107,7 @@ var elbow_bend_l := 0.0
 var elbow_bend_r := 0.0
 
 static func gait_band_for(speed: float) -> String:
+	speed = _clean_speed(speed)
 	if speed < 0.15:
 		return "idle"
 	if speed < 3.0:
@@ -95,6 +120,7 @@ static func gait_band_for(speed: float) -> String:
 ## blended across the gates: walk ~0.55, jog ~0.95,
 ## sprint heel-kick ~1.4. Zero at idle.
 static func knee_amp_for(speed: float) -> float:
+	speed = _clean_speed(speed)
 	return smoothstep(0.3, 2.5, speed) * 0.55 \
 		+ smoothstep(2.5, 4.5, speed) * 0.4 \
 		+ smoothstep(4.5, 6.5, speed) * 0.45
@@ -105,6 +131,8 @@ static func knee_amp_for(speed: float) -> float:
 ## just after neutral, straightens for heel strike, small
 ## stance bend while the leg carries weight.
 static func knee_bend_at(phase: float, amp: float) -> float:
+	phase = _finite_or(phase, 0.0)
+	amp = maxf(_finite_or(amp, 0.0), 0.0)
 	var swing_bend := pow(maxf(cos(phase - 0.35), 0.0), 2.0)
 	var stance_bend := 0.12 * maxf(sin(phase), 0.0)
 	return amp * (swing_bend + stance_bend)
@@ -112,10 +140,14 @@ static func knee_bend_at(phase: float, amp: float) -> float:
 ## Directional recoil. world_dir is the direction the hit travels.
 ## A frontal hit throws head/arms back; a side hit rolls the pose.
 func flinch(world_dir: Vector3 = Vector3.ZERO, crit: bool = false) -> void:
-	_flinch = 1.25 if crit else 1.0
+	_flinch = crit_flinch_strength if crit else flinch_strength
 	var local := Vector3(0, 0, 1)
-	if body != null and world_dir.length() > 0.01:
-		var facing: Vector3 = body.get("facing") if body.get("facing") != null else Vector3(0, 0, -1)
+	if body != null and is_finite(world_dir.x) \
+			and is_finite(world_dir.z) \
+			and world_dir.length() > 0.01:
+		var facing: Vector3 = body.get("facing") \
+			if body.get("facing") is Vector3 \
+			else Vector3(0, 0, -1)
 		facing.y = 0.0
 		if facing.length() > 0.01:
 			facing = facing.normalized()
@@ -125,31 +157,36 @@ func flinch(world_dir: Vector3 = Vector3.ZERO, crit: bool = false) -> void:
 	_flinch_pitch = clampf(local.z, -1.0, 1.0)
 	_flinch_roll = clampf(local.x, -1.0, 1.0)
 
-static var _flash_mat: StandardMaterial3D
-static var _flash_crit_mat: StandardMaterial3D
-
 ## Brief material_overlay flash. Overlay, never the cached skin
 ## materials, so shared textures/materials stay untouched.
+## Per-instance materials: one body's flash color caller var
+## never mutates another body's flash.
+func _flash_material(crit: bool) -> StandardMaterial3D:
+	var mat := _flash_crit_mat if crit else _flash_mat
+	var want := crit_flash_color if crit else flash_color
+	if mat == null or mat.albedo_color != want:
+		mat = StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = want
+		if crit:
+			_flash_crit_mat = mat
+		else:
+			_flash_mat = mat
+	return mat
+
 func hit_flash(crit: bool = false) -> void:
-	if rig == null:
+	if rig == null or not is_instance_valid(rig):
 		return
-	if _flash_mat == null:
-		_flash_mat = StandardMaterial3D.new()
-		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_flash_mat.albedo_color = Color(1.0, 0.3, 0.22, 0.55)
-		_flash_crit_mat = StandardMaterial3D.new()
-		_flash_crit_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_flash_crit_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_flash_crit_mat.albedo_color = Color(1.0, 0.85, 0.35, 0.75)
+	var mat := _flash_material(crit)
 	# Recollect each flash: weapon visuals swap in under the rig
 	# after first hit and must flash too. Rig is ~30 meshes.
 	_flash_meshes.clear()
 	_collect_flash_meshes(rig)
 	for mesh in _flash_meshes:
 		if is_instance_valid(mesh):
-			mesh.material_overlay = _flash_crit_mat if crit else _flash_mat
-	_flash_left = 0.12 if crit else 0.08
+			mesh.material_overlay = mat
+	_flash_left = crit_flash_time if crit else flash_time
 
 func _collect_flash_meshes(node: Node) -> void:
 	if node is MeshInstance3D:
@@ -159,14 +196,15 @@ func _collect_flash_meshes(node: Node) -> void:
 
 func _clear_flash() -> void:
 	for mesh in _flash_meshes:
-		if is_instance_valid(mesh):
+		if is_instance_valid(mesh) and mesh.material_overlay \
+				in [_flash_mat, _flash_crit_mat]:
 			mesh.material_overlay = null
 
 ## Death fall: caller disables brain/collision immediately; the
 ## visual falls back, sinks, then hides. Respawn calls reset_pose.
 func start_death_fall(duration: float = 0.45) -> void:
 	_capture_rig_base()
-	_death_total = maxf(duration, 0.05)
+	_death_total = maxf(_finite_or(duration, 0.45), 0.05)
 	_death_left = _death_total
 	_clear_flash()
 	_flash_left = 0.0
@@ -177,6 +215,13 @@ func reset_pose() -> void:
 	follow_amount = 0.0
 	_death_left = 0.0
 	_flinch = 0.0
+	_flinch_pitch = 0.0
+	_flinch_roll = 0.0
+	gait_band = "idle"
+	knee_bend_l = 0.0
+	knee_bend_r = 0.0
+	elbow_bend_l = 0.0
+	elbow_bend_r = 0.0
 	_flash_left = 0.0
 	_clear_flash()
 	if rig != null:
@@ -191,8 +236,11 @@ func reset_pose() -> void:
 		elbow_bend_r = 0.0
 		for joint in _joint_root().get_children():
 			if joint.has_meta("rest"):
+				var rz: Variant = joint.get_meta(
+					"rest_rot_z", 0.0)
 				joint.rotation = Vector3(0, 0,
-					float(joint.get_meta("rest_rot_z", 0.0)))
+					float(rz) if rz is float or rz is int
+					else 0.0)
 		for side in ["L", "R"]:
 			var leg := _joint_root().get_node_or_null("Leg" + side)
 			if leg != null and leg.get_node_or_null("Knee") != null:
@@ -202,9 +250,14 @@ func reset_pose() -> void:
 				arm.get_node("Elbow").rotation.x = 0.0
 
 func play(weapon: Resource) -> void:
-	_style = HeldWeapon.style_for(str(weapon.get("title")) if weapon else "")
+	var title: Variant = weapon.get("title") if weapon else ""
+	_style = HeldWeapon.style_for(
+		title if title is String else "")
 	_attack = 0.0
-	_attack_time = clampf(float(weapon.cooldown) * 0.8, 0.18, 0.7) if weapon else ATTACK_TIME
+	var cd: Variant = weapon.get("cooldown") if weapon else null
+	_attack_time = clampf(float(cd) * 0.8, 0.18, 0.7) \
+		if (cd is float or cd is int) and is_finite(float(cd)) \
+			and float(cd) > 0.0 else ATTACK_TIME
 	_left = _style in ["punch", "double_stab"] and not _left
 
 ## Farm swing: full swing completes exactly on the farm
@@ -214,11 +267,13 @@ func play(weapon: Resource) -> void:
 ## the interval, and instant farm never called play at all.
 func play_farm(weapon: Resource, interval: float) -> void:
 	play(weapon)
-	_attack_time = clampf(interval, 0.12, 1.2)
+	_attack_time = clampf(
+		_finite_or(interval, ATTACK_TIME), 0.12, 1.2)
 
 func _process(delta: float) -> void:
 	if body == null or rig == null:
 		return
+	delta = clampf(_finite_or(delta, 0.0), 0.0, 1.0)
 	_capture_rig_base()
 	if _flash_left > 0.0:
 		_flash_left -= delta
@@ -228,8 +283,8 @@ func _process(delta: float) -> void:
 		_death_left = maxf(_death_left - delta, 0.0)
 		var t := 1.0 - _death_left / _death_total
 		var ease := 1.0 - pow(1.0 - t, 3.0)
-		rig.rotation.x = -1.35 * ease
-		rig.position.y = _rig_base_y - 0.35 * ease
+		rig.rotation.x = death_fall_angle * ease
+		rig.position.y = _rig_base_y - death_sink * ease
 		if _death_left <= 0.0 and body != null:
 			# Hide only a still-dead body: a respawn that
 			# raced the fall must never re-hide the living.
@@ -248,7 +303,7 @@ func _process(delta: float) -> void:
 	_flap_phase += delta * TAU * 8.0
 	_idle_phase += delta
 	_attack = minf(_attack + delta / _attack_time, 1.0)
-	_flinch = maxf(_flinch - delta * 6.0, 0.0)
+	_flinch = maxf(_flinch - delta * flinch_decay, 0.0)
 	if _attacker_cache == null \
 			or not is_instance_valid(_attacker_cache):
 		_attacker_cache = body.get_node_or_null("Attacker")
@@ -265,6 +320,9 @@ func _process(delta: float) -> void:
 
 ## Set every joint for one instant. p runs 0 to 1 through an attack.
 func pose(speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false, pose_flag: String = "", class_id: String = "") -> void:
+	speed = _clean_speed(speed)
+	phase = _finite_or(phase, 0.0)
+	p = clampf(_finite_or(p, 1.0), 0.0, 1.0)
 	_capture_rig_base()
 	var flavor: Dictionary = Pantheon.detail(class_id)
 	var swing := sin(phase) * minf(speed / 5.0, 1.0) * 0.8 * float(flavor.get("swing", 1.0))

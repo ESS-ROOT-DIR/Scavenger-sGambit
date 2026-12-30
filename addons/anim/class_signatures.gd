@@ -17,6 +17,19 @@ var _smoke: GPUParticles3D
 var _smoke_left := 0.0
 var _wind: GPUParticles3D
 
+## Caller tuning. Particle counts ship at the
+## halved phone-lag defaults; raise them per
+## game if the budget allows. The blink ghost
+## is body-shaped, not a box.
+var ghost_radius := 0.27
+var ghost_height := 1.6
+var smoke_amount := 18
+var smoke_lifetime := 0.5
+var dust_amount := 18
+var dust_lifetime := 0.4
+var wind_amount := 12
+var wind_lifetime := 0.3
+
 const CLASS_COLORS := {
 	"shield": Color(1.0, 0.8, 0.4), "archer": Color(0.45, 0.9, 0.5),
 	"climber": Color(1.0, 0.85, 0.4), "mage": Color(0.8, 0.6, 1.0),
@@ -65,20 +78,27 @@ func fan_of_knives() -> void:
 		_spawn(knife, player.global_position + Vector3(0, 1.1, 0) + dir * 0.6,
 			0.45, dir * 11.0, 18.0)
 
+## Body-shaped afterimage: a capsule, not a box,
+## so the ghost reads as the body that left.
+## Junk sizes clamp positive.
+func _ghost(color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = maxf(ghost_radius, 0.01)
+	capsule.height = maxf(ghost_height,
+		capsule.radius * 2.0)
+	capsule.radial_segments = 16
+	node.mesh = capsule
+	node.material_override = _mat(color, 0.45)
+	node.cast_shadow = \
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
 ## Mage: afterimage at origin, beam to destination.
 func blink_fx(from: Vector3, to: Vector3) -> void:
 	Haptics.play("blink")
 	var color: Color = CLASS_COLORS.get(player.class_id, Color(0.8, 0.6, 1.0))
-	# Afterimage is a body-shaped capsule, not a box (SG8-24
-	# blink ghost box). Same one effect node, same life.
-	var ghost := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.27
-	capsule.height = 1.6
-	capsule.radial_segments = 16
-	ghost.mesh = capsule
-	ghost.material_override = _mat(color, 0.45)
-	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ghost := _ghost(color)
 	_spawn(ghost, from + Vector3(0, 0.85, 0), 0.4)
 	var mid := (from + to) * 0.5 + Vector3(0, 1.0, 0)
 	var length := from.distance_to(to)
@@ -90,7 +110,9 @@ func blink_fx(from: Vector3, to: Vector3) -> void:
 func rocket_fx() -> void:
 	Haptics.play("rocket")
 	if _smoke == null:
-		_smoke = _particles(Color(0.35, 0.33, 0.32), 18, 0.5, 0.3)
+		_smoke = _particles(Color(0.35, 0.33, 0.32),
+			maxi(smoke_amount, 1),
+			maxf(smoke_lifetime, 0.05), 0.3)
 		player.add_child(_smoke)
 		_smoke.position = Vector3(0, 0.2, 0)
 	_smoke.emitting = true
@@ -107,14 +129,17 @@ func rocket_fx() -> void:
 ## Shield: directional dust and ground cracks on slam landing.
 func shield_slam_fx() -> void:
 	Haptics.play("slam")
-	var dust := _particles(Color(0.85, 0.65, 0.4), 18, 0.4, 5.0)
+	var dust := _particles(Color(0.85, 0.65, 0.4),
+		maxi(dust_amount, 1),
+		maxf(dust_lifetime, 0.05), 5.0)
 	dust.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_host().add_child(dust)
 	dust.global_position = player.global_position + Vector3(0, 0.25, 0)
 	dust.one_shot = true
 	dust.explosiveness = 0.95
 	dust.emitting = true
-	get_tree().create_timer(0.9, false).timeout.connect(dust.queue_free)
+	get_tree().create_timer(0.9, false) \
+		.timeout.connect(dust.queue_free)
 	for i in 6:
 		var angle := TAU * float(i) / 6.0 + 0.3
 		var dir := Vector3(sin(angle), 0, cos(angle))
@@ -210,7 +235,9 @@ func _process(delta: float) -> void:
 		and player.velocity.y < 0.5 and InputMap.has_action("jump") and Input.is_action_pressed("jump")
 	if player.gliding:
 		if _wind == null:
-			_wind = _particles(Color(0.9, 0.97, 1.0), 12, 0.3, 0.4)
+			_wind = _particles(Color(0.9, 0.97, 1.0),
+				maxi(wind_amount, 1),
+				maxf(wind_lifetime, 0.05), 0.4)
 			player.add_child(_wind)
 			_wind.position = Vector3(0, 1.0, 0)
 		_wind.emitting = true

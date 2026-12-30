@@ -1,9 +1,13 @@
 extends Node3D
-## Bulwark shield bubble visual, Hero port. Self-detecting: finds a
-## sibling Health node (shield/shield_max) under the same body and
-## renders the bubble around it. No scene wiring needed beyond
-## add_child. Invisible at zero shield, alpha tracks fraction,
-## pulses when a hit is soaked, flashes on break, shimmers on refill.
+## Shield bubble visual, tweaked for the game: class tints and
+## silhouette fit are shipped law (Merlin cyan, Atlas gold,
+## Vesta green), alpha tracks fraction at the shipped 0.18
+## slope. Self-detecting: finds a sibling Health node
+## (shield/shield_max or bubble_total/bubble_cap pools) under
+## the same body. Invisible at zero shield, pulses when a hit
+## is soaked, flashes on break, shimmers on refill. Catalog
+## junk guards merged round 171; catalog tint/fit caller vars
+## not taken, class tables below are the caller.
 
 var _health: Node = null
 var _mesh: MeshInstance3D
@@ -47,7 +51,9 @@ func _find_health() -> Node:
 	if parent == null:
 		return null
 	for child in parent.get_children():
-		if "shield" in child and "shield_max" in child:
+		if ("shield" in child and "shield_max" in child) \
+				or (child.has_method("bubble_total")
+					and child.has_method("bubble_cap")):
 			_health = child
 			return child
 	return null
@@ -60,13 +66,27 @@ func shield_fraction() -> float:
 	# Wisp-only bubble shows, and Bulwark beside
 	# it never distorts the fraction.
 	if health.has_method("bubble_total") \
-			and health.has_method("bubble_cap") \
-			and float(health.bubble_cap()) > 0.0:
-		return clampf(float(health.bubble_total())
-			/ float(health.bubble_cap()), 0.0, 1.0)
-	if float(health.shield_max) <= 0.0:
+			and health.has_method("bubble_cap"):
+		var total := _num(health.bubble_total())
+		var cap := _num(health.bubble_cap())
+		if not is_nan(total) and not is_nan(cap) \
+				and cap > 0.0:
+			return clampf(total / cap, 0.0, 1.0)
+	if not ("shield" in health and "shield_max" in health):
 		return 0.0
-	return clampf(float(health.shield) / float(health.shield_max), 0.0, 1.0)
+	var shield := _num(health.shield)
+	var shield_max := _num(health.shield_max)
+	if is_nan(shield) or is_nan(shield_max) \
+			or shield_max <= 0.0:
+		return 0.0
+	return clampf(shield / shield_max, 0.0, 1.0)
+
+## Numeric read or NAN: junk never becomes a number.
+func _num(v: Variant) -> float:
+	if typeof(v) in [TYPE_INT, TYPE_FLOAT] \
+			and is_finite(float(v)):
+		return float(v)
+	return NAN
 
 func bubble_visible() -> bool:
 	return _mesh != null and _mesh.visible
@@ -112,12 +132,24 @@ func _process(delta: float) -> void:
 	tick(delta)
 
 func tick(delta: float) -> void:
+	if _mesh == null or _mat == null:
+		return
+	if not is_finite(delta) or delta < 0.0:
+		delta = 0.0
 	_time += delta
 	var health := _find_health()
 	if health == null:
 		_mesh.visible = false
 		return
-	var shield := float(health.shield)
+	# Pulse/break tracking reads the plain shield when
+	# present, else the multi-pool total (Wisp-only).
+	var shield := 0.0
+	if "shield" in health:
+		var sv := _num(health.shield)
+		shield = sv if not is_nan(sv) else 0.0
+	elif health.has_method("bubble_total"):
+		var tv := _num(health.bubble_total())
+		shield = tv if not is_nan(tv) else 0.0
 	if _last_shield >= 0.0:
 		if shield < _last_shield - 0.01:
 			_pulse = 1.0
