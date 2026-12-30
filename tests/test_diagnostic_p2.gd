@@ -4,7 +4,7 @@ extends SceneTree
 ## weekly reset not load-only, relic level behavior
 ## scoped to the kept relic, INDEX_HUMAN current.
 ## Run: godot --headless -s tests/test_diagnostic_p2.gd
-const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
+const MusicLoop := preload("res://game/music_adapter.gd")
 const Meta := preload("res://game/meta.gd")
 const SeasonClock := preload("res://game/season_clock.gd")
 const CooldownConfig := preload("res://game/cooldown_config.gd")

@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round175 alignment slice fifteen 2026-12-29",
+  "audited": "round176 alignment slice sixteen 2026-12-30",
   "addons": {
     "ai": {
       "status": "diverged-approved",
@@ -14,9 +14,9 @@
       "vendored_from": "b1d69a3"
     },
     "armor_toolkit": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "round176 synced byte-identical from clean b1d69a3; adapter outside synced files: game/armor_adapter.gd owns shipped tables (lines, recipes, tier order, worn values 2/4/6/8, base armor, monk born leather), affix roller/plain and blast callable seams, unknown-class base 1.0, blast resist multiplier; flat armor, worn replaces base only higher, passive rides both sides exact; shield +5 and minimum one damage stay in combat health untouched",
+      "vendored_from": "b1d69a3"
     },
     "audio": {
       "status": "diverged-debt",
@@ -169,9 +169,9 @@
       "vendored_from": "b1d69a3"
     },
     "hero_controller_2d": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "round176 synced byte-identical from clean b1d69a3; no adapter needed, arcade gym call sites and feel_2d tuning exact, known route run/jump/back numbers digit exact before and after; catalog junk guards land for motor, camera, input, room",
+      "vendored_from": "b1d69a3"
     },
     "hoe_tend_anim": {
       "status": "diverged-approved",
@@ -199,9 +199,9 @@
       "vendored_from": "b1d69a3"
     },
     "music_loop": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "round176 synced byte-identical from clean b1d69a3; adapter outside synced files: game/music_adapter.gd holds the one live instance kit so finished replay stays bound, shipped static API at title/hub/matches/main call sites exact; fight track breath shape looped=false starts at reveal with main 5s breath, menu tracks loop on stream, farm music own player and 30s breath in farm.gd untouched, no tracks added",
+      "vendored_from": "b1d69a3"
     },
     "nav": {
       "status": "diverged-approved",

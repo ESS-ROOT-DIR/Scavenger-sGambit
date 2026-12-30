@@ -8,7 +8,7 @@ extends Control
 const Meta := preload("res://game/meta.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
 const SettingsScene := preload("res://game/settings.gd")
-const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
+const MusicLoop := preload("res://game/music_adapter.gd")
 const TitleBorder := preload(
 	"res://addons/title_border/title_border.gd")
 const ReleaseGate := preload(

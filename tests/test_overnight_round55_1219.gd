@@ -12,7 +12,7 @@ func check(name: String, ok: bool,
 	if not ok: failures += 1
 
 func _init() -> void:
-	var AT = load("res://addons/armor_toolkit/armor_toolkit.gd")
+	var AT = load("res://game/armor_adapter.gd")
 	var GA = load("res://game/gear_affixes.gd")
 	# Armor tiers: cloth 1, leather 2, iron 3, mithril 4.
 	check("armor tiers named",

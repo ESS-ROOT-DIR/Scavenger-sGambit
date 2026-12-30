@@ -879,3 +879,4 @@ tests/round174_fishing_pose_shot.gd	shot	60	0	eyes
 tests/test_overnight_round175_1219.gd	pin	180	27	headless pin
 tests/round175_beam_pips_shot.gd	shot	60	0	eyes
 tests/round175_crafting_hotbar_shot.gd	shot	60	0	eyes
+tests/test_overnight_round176_1219.gd	pin	180	33	headless pin

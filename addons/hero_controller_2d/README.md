@@ -50,3 +50,28 @@ projectile and Brain are built around 3D bodies and 3D physics, so
 a 2D game needs its own versions. The Health node itself is plain
 numbers and signals and would carry over, but nothing in the 2D
 demo wires it up.
+
+Junk cannot poison or void the 2D velocity:
+the motor reads run/acceleration/slope
+through guarded clamps (NAN reads the
+shipped default for the feel's units), a
+null/impostor feel drives on shipped pixel
+defaults (run 360, jump 140 px, fall cap
+900), speed_scale/move_input/delta/
+velocity/facing junk reads inert or
+default, and junk abilities never unlock.
+Set `pixel_units = true` on a pixel-tuned
+feel (as `data/feel_2d.tres` does) so the
+shared feel/jump bands widen past metre
+scale; metre tuning is unchanged.
+
+Junk cannot poison the camera, drive or room:
+camera tuning/delta/facing/limits/zoom read
+through guarded clamps (NAN reads shipped
+defaults, a junk limits axis is skipped), the
+input only calls a live motor that has the
+method and reads keys through a real bindings
+or shipped defaults (junk press/drag/stick
+reads inert), and the room skips junk or
+degenerate rects and colors while freed solids
+drop out of `solid_count()`/`bounds()`.

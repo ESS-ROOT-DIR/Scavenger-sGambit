@@ -7,7 +7,7 @@ extends SceneTree
 ## own bag; hostile creatures scale on endless loops
 ## like rivals, prey never. Positive controls paired.
 const ArmorToolkit := preload(
-	"res://addons/armor_toolkit/armor_toolkit.gd")
+	"res://game/armor_adapter.gd")
 const Inventory := preload(
 	"res://addons/inventory/inventory.gd")
 

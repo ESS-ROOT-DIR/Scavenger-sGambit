@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1866,
+ "file_count": 1874,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 62225,
-   "bytes": 1791736
+   "lines": 62975,
+   "bytes": 1815159
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 62225,
-   "bytes": 1791736
+   "lines": 62975,
+   "bytes": 1815159
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 24620
+   "bytes": 25245
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -1245,8 +1245,8 @@
   {
    "path": "docs/GAPS_ROUND175.md",
    "kind": "md",
-   "lines": 135,
-   "bytes": 5500,
+   "lines": 136,
+   "bytes": 5560,
    "headings": [
     "Gaps round 175: alignment slice fifteen",
     "Synced, shipped law exact",
@@ -1254,6 +1254,19 @@
     "Proof"
    ],
    "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 8818d28. Slices one to fourteen landed at debt 14. This slice is duplicate invented tools beam_stack_pips, loot_chest_toolkit, crafting_hotbar_toolkit. All three synced byte-identical from clean b1d69a3, plugin shells gained, consumer script uids kept. Mirrors verified identical except crafting u"
+  },
+  {
+   "path": "docs/GAPS_ROUND176.md",
+   "kind": "md",
+   "lines": 117,
+   "bytes": 4521,
+   "headings": [
+    "Gaps round 176: alignment slice sixteen",
+    "Synced, shipped law exact",
+    "Proof",
+    "Phone verdict owed"
+   ],
+   "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline e17b0b9. Slices one to fifteen landed at debt 11. This slice is duplicate invented tools armor_toolkit, music_loop, hero_controller_2d. All three synced byte-identical from clean b1d69a3, plugin shells gained where missing, consumer script uids kept. Mirrors verified identical except uids. Shippe"
   },
   {
    "path": "docs/GAPS_ROUND18.md",
@@ -2390,8 +2403,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 62225,
-   "bytes": 1791736
+   "lines": 62975,
+   "bytes": 1815159
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -3558,6 +3571,68 @@
    ],
    "extends": "RefCounted",
    "doc": "Playable archetype gates: feat + shard cost, pure caller-applies. Costs single-sourced from meta.gd UNLOCKS at runtime (read, not copied); free classes and Starfall have no store entry.  LOCKED gates (Micheal, 2026-12-15 night, corrected 00:11): Climber costs shards, purchasable in Normal, no feat; beat Hard unlocks two more (Bomber, Mage); beat Hell two more (Healer, Phantom); beat Nightmare unlocks Monk and Starfall, the top two: melee and caster (Micheal 2026-12-15 23:39, Starfall 500 shards, no Mage-win feat). Costs otherwise meta UNLOCKS.  Feat state: {\"classes_won\": [ids], \"best_act\": int (act+1 at build, meta convention), \"victories_by_tier\": [N,H,Hell,NM]} Difficulty progression derives from difficulty_gates.gd."
+  },
+  {
+   "path": "game/armor_adapter.gd",
+   "kind": "gd",
+   "lines": 110,
+   "bytes": 3468,
+   "functions": [
+    {
+     "name": "_instance",
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "line_for",
+     "line": 49,
+     "args": "class_id: String"
+    },
+    {
+     "name": "fresh_state",
+     "line": 52,
+     "args": "class_id: String"
+    },
+    {
+     "name": "costs_for",
+     "line": 59,
+     "args": "armor_id: String"
+    },
+    {
+     "name": "worn_value",
+     "line": 70,
+     "args": "armor_id: Variant"
+    },
+    {
+     "name": "tier_of",
+     "line": 99,
+     "args": "armor_id: String"
+    },
+    {
+     "name": "title_of",
+     "line": 106,
+     "args": "armor_id: String"
+    },
+    {
+     "name": "cost_text",
+     "line": 109,
+     "args": "costs: Dictionary"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Kit",
+    "CW",
+    "GearAffixes"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/armor_toolkit/armor_toolkit.gd",
+    "res://game/class_weapons.gd",
+    "res://game/gear_affixes.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Armor adapter (round176 alignment slice16): the catalog armor_toolkit is table-passing instance form; this named adapter owns the shipped tables and seams outside the synced files so every call site keeps the shipped API and numbers exact. Flat worn values cloth 2, leather 4, iron 6, mithril 8; worn replaces base only when higher, passive rides both sides; Wukong born leather; tier 3/4 affix roll, plain below; blast fraction times the caller's blast resist. Shield +5 armor and minimum one damage live in combat health, untouched here."
   },
   {
    "path": "game/art_quality.gd",
@@ -10164,7 +10239,7 @@
    "path": "game/hub.gd",
    "kind": "gd",
    "lines": 1832,
-   "bytes": 66518,
+   "bytes": 66508,
    "functions": [
     {
      "name": "_notification",
@@ -10462,7 +10537,6 @@
     "res://addons/character_creator/character_creator.gd",
     "res://addons/farm_status_panel/farm_status_panel.gd",
     "res://addons/fat_scrollbar/fat_scrollbar.gd",
-    "res://addons/music_loop/music_loop.gd",
     "res://addons/release_gate/release_gate.gd",
     "res://addons/save/settings.gd",
     "res://addons/scoreboard_toolkit/scoreboard_toolkit.gd",
@@ -10478,6 +10552,7 @@
     "res://game/gear_affixes.gd",
     "res://game/meta.gd",
     "res://game/mini_quests.gd",
+    "res://game/music_adapter.gd",
     "res://game/prestige.gd",
     "res://game/relic_synergy.gd",
     "res://game/rival_card.gd",
@@ -10913,7 +10988,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 14195,
-   "bytes": 558590,
+   "bytes": 558564,
    "functions": [
     {
      "name": "_player_xp_per_level",
@@ -13368,7 +13443,6 @@
     "res://addons/anim/summary_timeline.gd",
     "res://addons/anim/unlock_reveal.gd",
     "res://addons/anim/vfx_pool.gd",
-    "res://addons/armor_toolkit/armor_toolkit.gd",
     "res://addons/audio/audio_manager.gd",
     "res://addons/audio/sound_bank.gd",
     "res://addons/beam_stack_pips/beam_stack_pips.gd",
@@ -13393,7 +13467,6 @@
     "res://addons/hud_toolkit/hud_toolkit.gd",
     "res://addons/inventory/inventory.gd",
     "res://addons/loot_chest_toolkit/loot_chest_toolkit.gd",
-    "res://addons/music_loop/music_loop.gd",
     "res://addons/nav/nav_grid.gd",
     "res://addons/nav/navigator.gd",
     "res://addons/nemesis_toolkit/nemesis_toolkit.gd",
@@ -13435,6 +13508,7 @@
     "res://game/aim_device.gd",
     "res://game/aim_snap.gd",
     "res://game/archetype_unlocks.gd",
+    "res://game/armor_adapter.gd",
     "res://game/auto_levels.gd",
     "res://game/body_collision.gd",
     "res://game/class_stats.gd",
@@ -13462,6 +13536,7 @@
     "res://game/mini_quests.gd",
     "res://game/minimap.gd",
     "res://game/mirror_nemesis.gd",
+    "res://game/music_adapter.gd",
     "res://game/nemesis_act5.gd",
     "res://game/permanent_legendary.gd",
     "res://game/player.gd",
@@ -13612,7 +13687,7 @@
    "path": "game/matches.gd",
    "kind": "gd",
    "lines": 581,
-   "bytes": 21525,
+   "bytes": 21515,
    "functions": [
     {
      "name": "_shards",
@@ -13703,7 +13778,6 @@
    "refs": [
     "res://addons/companions/companions.gd",
     "res://addons/fat_scrollbar/fat_scrollbar.gd",
-    "res://addons/music_loop/music_loop.gd",
     "res://addons/save/settings.gd",
     "res://addons/title_border/title_border.gd",
     "res://assets/icons/lock.png",
@@ -13712,6 +13786,7 @@
     "res://assets/title_art.png",
     "res://game/archetype_unlocks.gd",
     "res://game/meta.gd",
+    "res://game/music_adapter.gd",
     "res://game/run_config.gd"
    ],
    "extends": "Control",
@@ -14923,6 +14998,34 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "First nemesis (Micheal 2026-12-19): until first prestige, your nemesis is your MIRROR, the farm character themselves. The loophole in the gambit: a mantle with nobody inside it copies the one scavenger who keeps walking in wearing borrowed gods: your farm skin and face exactly, no class skin, fighting with the archetype of your worst enemy (2026-12-22). After prestige the mirror lets go and the nemesis is a named rival again, rerolled weekly like friendships.  Pure policy: meta/main hand in prestige, rival state, scoreboard and vessel; identity comes back as data. Mirror until first prestige (tier 0). Bundle/Endless unlocks do not close the loophole; prestige does."
+  },
+  {
+   "path": "game/music_adapter.gd",
+   "kind": "gd",
+   "lines": 39,
+   "bytes": 1225,
+   "functions": [
+    {
+     "name": "_instance",
+     "line": 21,
+     "args": ""
+    },
+    {
+     "name": "ensure_bus",
+     "line": 26,
+     "args": "bus: String"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Kit"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/music_loop/music_loop.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Music adapter (round176 alignment slice16): the catalog music_loop is an instance kit; this named adapter holds the one live kit outside the synced files so the finished replay connection stays bound to a living owner and every call site keeps the shipped static API exact. Fight track starts at the reveal tick with a 5 second breath owned by main (looped=false); menu tracks loop on the stream; farm music keeps its own player and 30 second breath in farm.gd, untouched. No tracks added here; selection is the callers' shipped paths only."
   },
   {
    "path": "game/nemesis_act5.gd",
@@ -18081,7 +18184,7 @@
    "path": "game/title.gd",
    "kind": "gd",
    "lines": 342,
-   "bytes": 12809,
+   "bytes": 12799,
    "functions": [
     {
      "name": "_ready",
@@ -18120,13 +18223,13 @@
    "exports": [],
    "refs": [
     "res://addons/dev_news/dev_news.gd",
-    "res://addons/music_loop/music_loop.gd",
     "res://addons/premium_catalog/premium_catalog.gd",
     "res://addons/release_gate/release_gate.gd",
     "res://addons/save/settings.gd",
     "res://addons/title_border/title_border.gd",
     "res://assets/title_art.png",
     "res://game/meta.gd",
+    "res://game/music_adapter.gd",
     "res://game/settings.gd"
    ],
    "extends": "Control",
@@ -24310,8 +24413,8 @@
   {
    "path": "addons/hero_controller_2d/README.md",
    "kind": "md",
-   "lines": 52,
-   "bytes": 2244,
+   "lines": 77,
+   "bytes": 3202,
    "headings": [
     "Hero Controller 2D",
     "The motor",
@@ -24325,22 +24428,39 @@
   {
    "path": "addons/hero_controller_2d/camera_2d.gd",
    "kind": "gd",
-   "lines": 41,
-   "bytes": 1593,
+   "lines": 92,
+   "bytes": 3511,
    "functions": [
     {
+     "name": "_finite_vec",
+     "line": 30,
+     "args": "v: Vector2, fallback: Vector2",
+     "doc": "A position with junk components repaired: NAN reads the fallback component, INF clamps to a finite far plane."
+    },
+    {
      "name": "_ready",
-     "line": 16,
+     "line": 35,
      "args": ""
     },
     {
+     "name": "_dir",
+     "line": 43,
+     "args": "",
+     "doc": "Look direction as a sign only: junk velocity/facing types and NAN read no direction, magnitude never leaks in."
+    },
+    {
      "name": "_process",
-     "line": 21,
+     "line": 52,
      "args": "delta: float"
     },
     {
+     "name": "_zoom_axis",
+     "line": 68,
+     "args": "z: float"
+    },
+    {
      "name": "_clamp_to_limits",
-     "line": 34,
+     "line": 73,
      "args": ""
     }
    ],
@@ -24354,107 +24474,142 @@
    ],
    "refs": [],
    "extends": "Camera2D",
-   "doc": "Follow the target smoothly and look ahead in the direction it moves. The facing fallback only runs when the target has no velocity property at all, so a body with velocity never uses it. Stay inside the limits rect when one is set; an empty limits rect means no limits, and a limits rect smaller than the viewport on an axis does not clamp that axis. The look-ahead eases in, so the camera does not snap when the hero turns around."
+   "doc": "Follow the target smoothly and look ahead in the direction it moves. The facing fallback only runs when the target has no velocity property at all, so a body with velocity never uses it. Stay inside the limits rect when one is set; an empty limits rect means no limits, and a limits rect smaller than the viewport on an axis does not clamp that axis. The look-ahead eases in, so the camera does not snap when the hero turns around.  Junk cannot poison the camera: follow/look-ahead NAN reads the shipped default and both clamp, NAN/negative delta is inert, velocity/facing junk reads sign only or nothing, a junk limits axis is skipped instead of unclamping, and a NAN/zero zoom reads 1 for the clamp math. A position with junk components repaired: NAN reads the fallback component, INF clamps to a finite far plane."
   },
   {
    "path": "addons/hero_controller_2d/hero_input_2d.gd",
    "kind": "gd",
-   "lines": 103,
-   "bytes": 3358,
+   "lines": 152,
+   "bytes": 5096,
    "functions": [
     {
      "name": "_ready",
-     "line": 21,
+     "line": 28,
      "args": ""
     },
     {
+     "name": "_motor_ok",
+     "line": 35,
+     "args": "method: String",
+     "doc": "Only a live motor that has the method gets called."
+    },
+    {
+     "name": "_bindings",
+     "line": 40,
+     "args": "",
+     "doc": "The bindings actually read: an impostor/freed bindings reads the shipped defaults, never script-errors."
+    },
+    {
+     "name": "_key_for",
+     "line": 47,
+     "args": "action: String"
+    },
+    {
      "name": "buttons",
-     "line": 28,
+     "line": 56,
      "args": "",
      "doc": "The jump button sits 2x in landscape, 1x in portrait, like the 3D ones."
     },
     {
      "name": "_stick_radius",
-     "line": 35,
+     "line": 65,
      "args": ""
     },
     {
      "name": "_draw",
-     "line": 38,
+     "line": 70,
      "args": ""
     },
     {
      "name": "_unhandled_input",
-     "line": 52,
+     "line": 84,
      "args": "event: InputEvent"
     },
     {
      "name": "_press",
-     "line": 64,
+     "line": 100,
      "args": "index: int, at: Vector2"
     },
     {
      "name": "_lift",
-     "line": 77,
+     "line": 115,
      "args": "index: int"
     },
     {
      "name": "_physics_process",
-     "line": 85,
+     "line": 124,
      "args": "_delta: float"
     },
     {
      "name": "_key",
-     "line": 98,
+     "line": 147,
      "args": "k: Key"
     },
     {
      "name": "_pad",
-     "line": 101,
+     "line": 150,
      "args": "x: JoyAxis, y: JoyAxis"
     }
    ],
    "signals": [],
    "consts": [
+    "UiScaleRule",
     "Bindings",
     "STICK_RADIUS"
    ],
    "exports": [],
    "refs": [
-    "res://addons/input/bindings.gd"
+    "res://addons/input/bindings.gd",
+    "res://addons/ui_scale/ui_scale.gd"
    ],
    "extends": "Control",
-   "doc": "Touch, keyboard and gamepad for the 2D motor. Left: move stick. Right: a jump button (hold for height). No look, no attack; a 2D game adds its own action buttons the same way. Note the stick is two-dimensional: its y, and the pad's left Y, go into move_input even though the 2D motor only reads x, so pushing the stick diagonally shrinks the horizontal speed."
+   "doc": "Touch, keyboard and gamepad for the 2D motor. Left: move stick. Right: a jump button (hold for height). No look, no attack; a 2D game adds its own action buttons the same way. Note the stick is two-dimensional: its y, and the pad's left Y, go into move_input even though the 2D motor only reads x, so pushing the stick diagonally shrinks the horizontal speed.  Junk cannot script-error or poison the drive: a null, impostor or freed motor is simply not called, an impostor bindings reads the shipped defaults, and a junk press, drag or stick value reads inert instead of NAN."
   },
   {
    "path": "addons/hero_controller_2d/hero_motor_2d.gd",
    "kind": "gd",
-   "lines": 45,
-   "bytes": 1646,
+   "lines": 116,
+   "bytes": 4074,
    "functions": [
     {
+     "name": "_effective_feel",
+     "line": 30,
+     "args": "",
+     "doc": "The feel actually driven on: a null/impostor feel (no numeric run_speed) drives on shipped pixel defaults."
+    },
+    {
+     "name": "_pixel",
+     "line": 44,
+     "args": ""
+    },
+    {
+     "name": "_ensure_jump",
+     "line": 65,
+     "args": ""
+    },
+    {
      "name": "_ready",
-     "line": 19,
+     "line": 72,
      "args": ""
     },
     {
      "name": "press_jump",
-     "line": 25,
+     "line": 77,
      "args": ""
     },
     {
      "name": "release_jump",
-     "line": 29,
+     "line": 82,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 33,
+     "line": 87,
      "args": "delta: float"
     },
     {
      "name": "_can",
-     "line": 44,
+     "line": 114,
      "args": "what: String"
     }
    ],
@@ -24463,17 +24618,19 @@
     "landed"
    ],
    "consts": [
-    "JumpLogic"
+    "JumpLogic",
+    "HeroFeel"
    ],
    "exports": [
     "feel",
     "abilities"
    ],
    "refs": [
+    "res://addons/hero_controller/hero_feel.gd",
     "res://addons/hero_controller/jump_logic.gd"
    ],
    "extends": "CharacterBody2D",
-   "doc": "The 2D sibling of the 3D motor. Drive it with move_input, press_jump() and release_jump(). Skins listen to the signals. It shares the JumpLogic with the 3D motor, so coyote time, jump buffering, and the variable jump feel the same; only the tuning differs. Units are pixels, up is -Y."
+   "doc": "The 2D sibling of the 3D motor. Drive it with move_input, press_jump() and release_jump(). Skins listen to the signals. It shares the JumpLogic with the 3D motor, so coyote time, jump buffering, and the variable jump feel the same; only the tuning differs. Units are pixels, up is -Y.  Junk cannot poison or void the velocity: run/acceleration/ slope read through guarded clamps (NAN reads the shipped default for the feel's units), a null/impostor feel drives on shipped pixel defaults, speed_scale/move_input/delta/ velocity/facing junk reads inert or default, and junk abilities never unlock. The feel actually driven on: a null/impostor feel (no numeric run_speed) drives on shipped pixel defaults."
   },
   {
    "path": "addons/hero_controller_2d/plugin.cfg",
@@ -24496,33 +24653,49 @@
   {
    "path": "addons/hero_controller_2d/room_kit.gd",
    "kind": "gd",
-   "lines": 67,
-   "bytes": 2181,
+   "lines": 114,
+   "bytes": 3601,
    "functions": [
     {
+     "name": "_clean",
+     "line": 18,
+     "args": "value: float, fallback: float"
+    },
+    {
+     "name": "_clean_color",
+     "line": 23,
+     "args": "color: Color"
+    },
+    {
      "name": "build",
-     "line": 12,
+     "line": 27,
      "args": "rects: Array, color := Color(0.5, 0.5, 0.55"
     },
     {
+     "name": "_live_solids",
+     "line": 41,
+     "args": "",
+     "doc": "Live solids only; a freed body drops out of the count."
+    },
+    {
      "name": "solid_count",
-     "line": 16,
+     "line": 49,
      "args": ""
     },
     {
      "name": "bounds",
-     "line": 20,
+     "line": 54,
      "args": "",
-     "doc": "The union of the solids, for the camera limits."
+     "doc": "The union of the solids, for the camera limits. A solid whose shape was freed or replaced contributes nothing."
     },
     {
      "name": "background",
-     "line": 31,
+     "line": 72,
      "args": "colors: Array"
     },
     {
      "name": "_solid",
-     "line": 48,
+     "line": 95,
      "args": "rect: Rect2, color: Color"
     }
    ],
@@ -24531,7 +24704,7 @@
    "exports": [],
    "refs": [],
    "extends": "Node2D",
-   "doc": "A gray-box room, drawn from rectangles. Each rect gets a colored polygon and a StaticBody2D with a rectangle collider, so the room is both the art and the level. build() appends: calling it again adds the new rects on top of the old ones instead of replacing the room. bounds() is in local positions, so it matches camera limits only when this node sits at the origin. The parallax background is one layer per color."
+   "doc": "A gray-box room, drawn from rectangles. Each rect gets a colored polygon and a StaticBody2D with a rectangle collider, so the room is both the art and the level. build() appends: calling it again adds the new rects on top of the old ones instead of replacing the room. bounds() is in local positions, so it matches camera limits only when this node sits at the origin. The parallax background is one layer per color.  Junk cannot abort or poison the room: non-rect, non-finite and zero-size entries are skipped (the rest still build), a negative size reads as the span it names, junk colors are skipped in background(), and freed solids drop out of solid_count()/bounds() instead of script-erroring them."
   },
   {
    "path": "addons/input/bindings.gd",
@@ -26630,37 +26803,133 @@
   {
    "path": "addons/music_loop/README.md",
    "kind": "md",
-   "lines": 32,
-   "bytes": 1132,
+   "lines": 39,
+   "bytes": 1440,
    "headings": [
-    "Music Loop Toolkit"
+    "music_loop"
    ],
-   "doc": "Looped scene music with one owner. Menu tracks used to play once and leave silence: the MP3 imports ship `loop=false` and title/hub/matches never restarted them."
+   "doc": "Looped scene music with one owner. MP3 imports can ship `loop=false` and leave silence after one play."
   },
   {
    "path": "addons/music_loop/music_loop.gd",
    "kind": "gd",
-   "lines": 69,
-   "bytes": 2681,
+   "lines": 446,
+   "bytes": 13586,
    "functions": [
     {
+     "name": "_key_name",
+     "line": 39,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 45,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 68,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_textv",
+     "line": 98,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "Text lands bare, single-wrapped, or keyed; junk, numbers, and bool read empty."
+    },
+    {
+     "name": "_paintv",
+     "line": 119,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "Painted text keeps its spacing; numbers paint, bool and junk containers never do."
+    },
+    {
+     "name": "_listv",
+     "line": 158,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "A list lands bare, wrapped, keyed, or as one entry. A lone string is junk and reads empty."
+    },
+    {
+     "name": "_row",
+     "line": 183,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "Table keys normalize strip/case, exact key first: a padded or cased twin never beats the exact key. Wrapped, keyed, and array-entry tables land."
+    },
+    {
+     "name": "_channel",
+     "line": 225,
+     "args": "v: Variant, fallback: float"
+    },
+    {
+     "name": "_color_or_null",
+     "line": 306,
+     "args": "v: Variant"
+    },
+    {
+     "name": "_text",
+     "line": 312,
+     "args": "v: Variant",
+     "doc": "A name is text only: numbers and bool never name a bus, a path, or a meta key."
+    },
+    {
+     "name": "_bus_name",
+     "line": 316,
+     "args": "v: Variant"
+    },
+    {
+     "name": "_path_key",
+     "line": 318,
+     "args": ""
+    },
+    {
+     "name": "_looped_key",
+     "line": 323,
+     "args": ""
+    },
+    {
      "name": "ensure_bus",
-     "line": 16,
-     "args": "bus: String",
+     "line": 330,
+     "args": "bus: Variant",
      "doc": "Routing to a bus that does not exist yet silently stays on Master. Create it first, send to Master; settings apply owns the volume after that."
     },
     {
+     "name": "_load_stream",
+     "line": 377,
+     "args": "path: Variant",
+     "doc": "Swap the track on an existing player, looped. Returns false when the file is missing; the old stream is left alone then, so a missing Endless track never silences the act track. ResourceLoader only knows imported project files; user:// tracks (downloads, recordings) load from file by extension inste"
+    },
+    {
      "name": "_on_finished",
-     "line": 60,
-     "args": "player: AudioStreamPlayer"
+     "line": 426,
+     "args": "player: Variant"
     }
    ],
    "signals": [],
    "consts": [],
    "exports": [],
    "refs": [],
+   "class_name": "MusicLoop",
    "extends": "RefCounted",
-   "doc": "Looped scene music, one owner. Menu tracks used to play once and leave silence (diagnostic 2026-12-18): the MP3 imports ship loop=false, and title/hub/matches never restarted them. This builds the player, duplicates the stream before flipping loop on (the cached import is shared; mutating it would leak looping into every other consumer, rain included), and restarts on finished as a belt-and-suspenders for streams that cannot loop. Caller owns when music starts; pass autostart=false and call play() at the reveal tick like matches do. Routing to a bus that does not exist yet silently stays on Master. Create it first, send to Master; settings apply owns the volume after that."
+   "doc": "Looped scene music, one owner. MP3 imports can ship loop=false and leave silence after one play; this builds the player, duplicates the stream before flipping loop on (the cached import is shared; mutating it would leak looping into every other consumer), and restarts on finished as a belt-and-suspenders for streams that cannot loop. Caller owns when music starts; pass autostart=false and call play() at the reveal tick.  Default/master bus names and meta keys are caller vars with shipped defaults. Null parent, empty bus, and empty/missing paths answer safe values instead of crashing. Junk is inert, never a script error: blank bus names and blank meta keys read shipped defaults (no blank bus is created), a non-audio resource loads as missing with the old stream kept, and junk finished meta never replays. Round 147: entry points and caller vars take Variant (junk typed args script-errored and aborted the caller), padded/StringName bus, path and meta keys land, junk bus/path/player inert, junk autostart never plays, junk looped reads shipped looped. Round 186: wrapped/keyed bus, parent, path, player, meta keys, and master land; explicit- bool autostart/looped only, junk still inert. I"
+  },
+  {
+   "path": "addons/music_loop/plugin.cfg",
+   "kind": "cfg",
+   "lines": 7,
+   "bytes": 222
+  },
+  {
+   "path": "addons/music_loop/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
   },
   {
    "path": "addons/rival_class_abilities/README.md",
@@ -27761,85 +28030,171 @@
   {
    "path": "addons/armor_toolkit/README.md",
    "kind": "md",
-   "lines": 14,
-   "bytes": 624,
+   "lines": 36,
+   "bytes": 1367,
    "headings": [
-    "Armor Toolkit"
+    "armor_toolkit"
    ],
-   "doc": "Armor progression walk, extracted from main 2026-12-19 (overnight round twelve): `fresh_state` (fresh run starts unworn, Wukong born leather), `next_armor`, `costs_for`, `can_afford`, `try_craft` (spends the recipe out of a duck-typed bag, refuses spending nothing), `worn_value`, `effective_armor` (worn replaces base only when higher, passive rides both sides), `blast_frac`. Player auto-craft and "
+   "doc": "Armor progression walk, table-passing. The caller owns all game data; this is the walk both sides share."
   },
   {
    "path": "addons/armor_toolkit/armor_toolkit.gd",
    "kind": "gd",
-   "lines": 133,
-   "bytes": 5007,
+   "lines": 430,
+   "bytes": 13175,
    "functions": [
     {
+     "name": "_key_name",
+     "line": 54,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 60,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 83,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_textv",
+     "line": 112,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "Text lands bare, single-wrapped, or keyed; junk reads empty. Case is the caller's call."
+    },
+    {
+     "name": "_listv",
+     "line": 166,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "A list lands bare, wrapped, keyed, or as comma text."
+    },
+    {
+     "name": "_id",
+     "line": 189,
+     "args": "raw: Variant"
+    },
+    {
+     "name": "_table",
+     "line": 193,
+     "args": "table: Variant, key: String"
+    },
+    {
+     "name": "_step",
+     "line": 202,
+     "args": "raw: Variant"
+    },
+    {
+     "name": "_fn",
+     "line": 209,
+     "args": "raw: Variant, want: int"
+    },
+    {
+     "name": "_min_tier",
+     "line": 218,
+     "args": ""
+    },
+    {
+     "name": "_affixv",
+     "line": 228,
+     "args": "v: Variant",
+     "doc": "An affix dict is itself the value: unwrap only array wraps and affix/value keys holding a dict, never a lone rarity row."
+    },
+    {
+     "name": "_plain",
+     "line": 239,
+     "args": ""
+    },
+    {
+     "name": "_num",
+     "line": 247,
+     "args": "raw: Variant, hi: float"
+    },
+    {
+     "name": "_clean_costs",
+     "line": 252,
+     "args": "costs: Variant"
+    },
+    {
      "name": "line_for",
-     "line": 24,
-     "args": "class_id: String"
+     "line": 288,
+     "args": "class_id: Variant"
     },
     {
      "name": "fresh_state",
-     "line": 32,
-     "args": "class_id: String",
-     "doc": "Fresh-run armor state. Every run starts unworn except Wukong's born leather. Round twelve root: reset never cleared armor_id/armor_step, so last run's mithril walked into the next run free and the step sat maxed, blocking all armor crafting."
+     "line": 295,
+     "args": "class_id: Variant",
+     "doc": "Fresh-run armor state. Every run starts unworn except born classes, whose step sits past the line so crafting stays closed. Reset must clear both fields or last run's armor walks in free."
     },
     {
      "name": "next_armor",
-     "line": 40,
-     "args": "class_id: String, step: int",
+     "line": 304,
+     "args": "class_id: Variant, step: Variant",
      "doc": "Next armor id on the class line at this step, \"\" when the line is finished (or born-complete)."
     },
     {
      "name": "costs_for",
-     "line": 46,
-     "args": "armor_id: String"
+     "line": 311,
+     "args": "armor_id: Variant"
     },
     {
      "name": "can_afford",
-     "line": 49,
-     "args": "bag: Variant, armor_id: String"
+     "line": 316,
+     "args": "bag: Variant, armor_id: Variant",
+     "doc": "Unknown armor and empty recipes never afford: a missing recipe row must not craft for free."
     },
     {
      "name": "worn_value",
-     "line": 75,
-     "args": "armor_id: String",
-     "doc": "Worn flat value: cloth 2, leather 4, iron 6, mithril 8 (Micheal 2026-12-19). Unworn is 0."
+     "line": 355,
+     "args": "armor_id: Variant",
+     "doc": "Worn flat value from the caller table. Unworn or unknown is 0."
     },
     {
      "name": "tier_of",
-     "line": 101,
-     "args": "armor_id: String",
-     "doc": "Armor tier: cloth 1, leather 2, iron 3, mithril 4. Unworn or unknown is 0."
+     "line": 387,
+     "args": "armor_id: Variant",
+     "doc": "Armor tier: 1-based index in tier_order. Unworn or unknown is 0."
     },
     {
      "name": "title_of",
-     "line": 121,
-     "args": "armor_id: String",
+     "line": 416,
+     "args": "armor_id: Variant",
      "doc": "Plain title for rows and toasts: \"Mithril Armor\"."
     },
     {
      "name": "cost_text",
-     "line": 128,
-     "args": "costs: Dictionary",
+     "line": 424,
+     "args": "costs: Variant",
      "doc": "Plain cost text in authored recipe order: \"4 Mithril, 2 Iron Ore, 2 Hide\"."
     }
    ],
    "signals": [],
-   "consts": [
-    "CW",
-    "GearAffixes",
-    "BORN_CLASS",
-    "BORN_ARMOR"
-   ],
+   "consts": [],
    "exports": [],
-   "refs": [
-    "res://game/class_weapons.gd",
-    "res://game/gear_affixes.gd"
-   ],
+   "refs": [],
+   "class_name": "ArmorToolkit",
    "extends": "RefCounted",
-   "doc": "Armor progression toolkit, extracted from main 2026-12-19 (overnight round twelve). One owner for the armor line walk: which armor is next, what it costs, whether a bag affords it, crafting it out of a bag, the worn flat value, and the fresh-run reset state. Player auto-craft and rival armor crafting both walk through here, so parity is structural, not two copies drifting apart.  Data lives in game/class_weapons.gd (lines, values, recipes, base armor); this toolkit is the walk. No autoload, no scene tree. Install: one preload. Bags are duck-typed: count(id) and remove(id, n). Wukong is born in leather (Micheal 2026-12-18): inherent, no armor crafting, step past his line."
+   "doc": "Armor progression walk: which armor is next on a class line, what it costs, whether a bag affords it, crafting it out of a bag, the worn flat value, effective armor, and the fresh-run reset state. Player auto-craft and rival crafting walk through here, so parity is structural, not two copies.  Table-passing: the caller owns all game data. Set lines {class_id: [armor_id, ...]}, recipes {armor_id: {material_id: count}}, tier_order [armor_id, ...] low to high, values {armor_id: flat}, base_armor {class_id: flat}, and born {class_id: armor_id} for classes born wearing a complete line (no armor crafting, step past the line). Optional affix_roller Callable(rng) -> Dictionary rolls gear affixes at affix_min_tier and up; below that, plain_affix is returned. Optional blast_callable(class_id, armor_id) -> float. Bags are duck-typed: count(id), remove(id, n). No autoload, no scene tree, no game data. Install: one preload line; delete to uninstall.  Junk is inert, never a script error: ids trim and junk ids read absent, costs are the clean positive subset (junk/negative rows dropped, never a free craft), values/base/passive clamp finite, junk bag counts and wrong-arity bag/ blast/affix seams r"
+  },
+  {
+   "path": "addons/armor_toolkit/plugin.cfg",
+   "kind": "cfg",
+   "lines": 7,
+   "bytes": 252
+  },
+  {
+   "path": "addons/armor_toolkit/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
   },
   {
    "path": "addons/blink_toolkit/README.md",
@@ -33769,8 +34124,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 98,
-   "bytes": 4649
+   "lines": 104,
+   "bytes": 4897
   },
   {
    "path": "tests/compliance_gate.py",
@@ -44571,7 +44926,7 @@
    "path": "tests/test_diagnostic_p2.gd",
    "kind": "gd",
    "lines": 142,
-   "bytes": 5719,
+   "bytes": 5709,
    "functions": [
     {
      "name": "check",
@@ -44593,12 +44948,12 @@
    ],
    "exports": [],
    "refs": [
-    "res://addons/music_loop/music_loop.gd",
     "res://assets/audio/SG_Home.mp3",
     "res://game/cooldown_config.gd",
     "res://game/farm.tscn",
     "res://game/main.tscn",
     "res://game/meta.gd",
+    "res://game/music_adapter.gd",
     "res://game/season_clock.gd"
    ],
    "extends": "SceneTree",
@@ -50949,7 +51304,7 @@
    "path": "tests/test_overnight_round12_1219.gd",
    "kind": "gd",
    "lines": 171,
-   "bytes": 6311,
+   "bytes": 6295,
    "functions": [
     {
      "name": "check",
@@ -50969,8 +51324,8 @@
    ],
    "exports": [],
    "refs": [
-    "res://addons/armor_toolkit/armor_toolkit.gd",
     "res://addons/inventory/inventory.gd",
+    "res://game/armor_adapter.gd",
     "res://game/main.tscn"
    ],
    "extends": "SceneTree",
@@ -52852,6 +53207,40 @@
    "doc": "Round175 alignment slice15: duplicate invented tools beam_stack_pips, loot_chest_toolkit, crafting_hotbar_toolkit synced byte-identical. Shipped stack counts, chest contents and kit law, bag lines, panel geometry exact through named adapters outside the synced files."
   },
   {
+   "path": "tests/test_overnight_round176_1219.gd",
+   "kind": "gd",
+   "lines": 295,
+   "bytes": 10331,
+   "functions": [
+    {
+     "name": "_near",
+     "line": 46,
+     "args": "a: float, b: float"
+    },
+    {
+     "name": "_initialize",
+     "line": 49,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/armor_toolkit/armor_toolkit.gd",
+    "res://addons/combat/health.gd",
+    "res://addons/hero_controller_2d/camera_2d.gd",
+    "res://addons/hero_controller_2d/room_kit.gd",
+    "res://addons/music_loop/music_loop.gd",
+    "res://assets/audio/SG_Farm.mp3",
+    "res://game/arcade_gym_2d.gd",
+    "res://game/armor_adapter.gd",
+    "res://game/music_adapter.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round176 alignment slice16: duplicate invented tools armor_toolkit, music_loop, hero_controller_2d synced byte-identical. Shipped armor numbers, music selection and loop state, and 2D route exact through named adapters outside the synced files. Audio is inaudible here: loop points, gaps, and track selection are proved by timing and state; the ear verdict is Micheal's."
+  },
+  {
    "path": "tests/test_overnight_round17_1219.gd",
    "kind": "gd",
    "lines": 214,
@@ -54390,7 +54779,7 @@
    "path": "tests/test_overnight_round55_1219.gd",
    "kind": "gd",
    "lines": 117,
-   "bytes": 4535,
+   "bytes": 4519,
    "functions": [
     {
      "name": "_init",
@@ -54402,8 +54791,8 @@
    "consts": [],
    "exports": [],
    "refs": [
-    "res://addons/armor_toolkit/armor_toolkit.gd",
     "res://addons/countdown_ring/countdown_ring.gd",
+    "res://game/armor_adapter.gd",
     "res://game/gear_affixes.gd"
    ],
    "extends": "SceneTree",

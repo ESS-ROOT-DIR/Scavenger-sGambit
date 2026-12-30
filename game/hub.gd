@@ -22,7 +22,7 @@ const MiniQuests := preload("res://game/mini_quests.gd")
 const FatScrollbar := preload("res://addons/fat_scrollbar/fat_scrollbar.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
-const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
+const MusicLoop := preload("res://game/music_adapter.gd")
 const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
 const Creator := preload(

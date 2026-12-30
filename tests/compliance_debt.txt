@@ -95,4 +95,10 @@
 # named adapters outside synced files, checker
 # measured debt 14 to 11. Ratchet lowered to
 # measured 11, may only fall from here.
-11
+# Round176 alignment slice sixteen: duplicate
+# armor_toolkit, music_loop, hero_controller_2d
+# synced byte-identical, named adapters outside
+# synced files, checker measured debt 11 to 8.
+# Ratchet lowered to measured 8, may only fall
+# from here.
+8

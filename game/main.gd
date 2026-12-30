@@ -76,7 +76,7 @@ const LootChestToolkit := preload(
 const LootChestAdapter := preload(
 	"res://game/loot_chest_adapter.gd")
 const FarmRecipes := preload("res://game/farm_recipes.gd")
-const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
+const MusicLoop := preload("res://game/music_adapter.gd")
 const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
 const SafeAreaCluster := preload("res://game/safe_area_cluster.gd")
@@ -133,7 +133,7 @@ const StunGate := preload(
 const SkyhookToolkit := preload(
 	"res://addons/skyhook_toolkit/skyhook_toolkit.gd")
 const ArmorToolkit := preload(
-	"res://addons/armor_toolkit/armor_toolkit.gd")
+	"res://game/armor_adapter.gd")
 const ClassWeapons := preload("res://game/class_weapons.gd")
 const BlinkToolkit := preload(
 	"res://addons/blink_toolkit/blink_toolkit.gd")

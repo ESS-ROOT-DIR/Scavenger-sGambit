@@ -1,32 +1,39 @@
-# Music Loop Toolkit
+# music_loop
 
-Looped scene music with one owner. Menu tracks used to
-play once and leave silence: the MP3 imports ship
-`loop=false` and title/hub/matches never restarted them.
+Looped scene music with one owner. MP3 imports can
+ship `loop=false` and leave silence after one play.
 
-Install: one preload line in the caller.
+- `make(parent, path)` builds an AudioStreamPlayer on
+  the default bus, duplicates the stream before
+  flipping loop on (the cached import is shared;
+  mutating it would leak looping into every other
+  consumer), and plays. Pass `autostart=false` when
+  the caller owns the start tick, then `player.play()`.
+- `set_track(player, path)` swaps tracks on a live
+  player; a missing file returns false and leaves the
+  old stream playing.
+- `ensure_bus(bus)` creates the bus sending to master
+  when it does not exist yet; routing to a missing bus
+  would silently stay on Master.
+- Default/master bus names and meta keys are caller
+  vars with shipped defaults.
 
-```gdscript
-const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
-```
+Install: copy the folder, one preload line.
+Tested by `tests/test_music_loop.gd`.
 
-Use: `MusicLoop.make(parent, path)` builds an
-AudioStreamPlayer on the Music bus, duplicates the
-stream before flipping loop on (the cached import is
-shared; mutating it would leak looping into rain and
-every other consumer), and plays. Pass
-`autostart=false` when the caller owns the start tick
-(match reveal), then `player.play()`.
-`MusicLoop.set_track(player, path)` swaps tracks on a
-live player (act track to Endless track); a missing
-file returns false and leaves the old stream playing.
+Junk is inert, never a script error: blank bus names
+and blank meta keys read shipped defaults (no blank
+bus is created), a non-audio resource loads as
+missing with the old stream kept, and junk finished
+meta never replays.
 
-Rain and thunder are not music: they live on the SFX
-bus in farm.gd with their own overlap machine, and the
-bus carries the settings volume (no baked-in copy).
+Round 147: music junk values are inert
+(Variant entry points and caller vars,
+padded/StringName bus, path and meta keys
+land, junk autostart never plays, junk
+looped reads shipped looped).
 
-Remove the preload and the call sites to uninstall;
-scenes go back to one-shot silence. No autoload, no
-reach into game state.
-
-Pin: `tests/test_diagnostic_p2.gd`.
+Round 186: music junk second pass is inert
+(wrapped/keyed bus, parent, path, player,
+meta keys, and master land, explicit-bool
+autostart/looped only, junk inert).
