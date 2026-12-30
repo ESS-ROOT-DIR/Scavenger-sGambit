@@ -6,7 +6,7 @@ extends SceneTree
 ## identifier/brain guards, contact NaN guard.
 ## Settled law beside: pad-final timing,
 ## height_at_fast, 0.5/1.5 tolerance, monk and
-## chakram cleanse keys, ORBITAL_INTERVAL.
+## chakram cleanse keys, CONTACT_INTERVAL.
 
 var failures := 0
 var passes := 0
@@ -183,18 +183,18 @@ func _run() -> void:
 	check("contact inf interval blocks for good",
 		Gate.try_hit(gate3, "z", INF)
 		and not Gate.try_hit(gate3, "z", 0.25))
-	check("ORBITAL_INTERVAL alias kept 0.25",
-		Gate.ORBITAL_INTERVAL == 0.25
+	check("CONTACT_INTERVAL catalog name 0.25",
+		Gate.CONTACT_INTERVAL == 0.25
 		and Gate.ZONE_INTERVAL == 0.5)
 	var gate4 := {}
-	Gate.try_hit(gate4, "k", Gate.ORBITAL_INTERVAL)
+	Gate.try_hit(gate4, "k", Gate.CONTACT_INTERVAL)
 	Gate.advance(gate4, 0.24)
 	var early: bool = Gate.try_hit(
-		gate4, "k", Gate.ORBITAL_INTERVAL)
+		gate4, "k", Gate.CONTACT_INTERVAL)
 	Gate.advance(gate4, 0.02)
 	check("contact interval law unchanged",
 		not early and Gate.try_hit(
-			gate4, "k", Gate.ORBITAL_INTERVAL))
+			gate4, "k", Gate.CONTACT_INTERVAL))
 	print("round158: %d PASS, %d FAIL"
 		% [passes, failures])
 	quit(1 if failures > 0 else 0)

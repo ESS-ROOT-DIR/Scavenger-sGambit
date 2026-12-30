@@ -870,8 +870,11 @@ func _build_world() -> void:
 	# Rising smoke past the rim (Micheal 2026-12-19):
 	# the farm barrier reads like the match border,
 	# not an invisible wall. Same toolkit, farm rim.
+	# Catalog opts form (round173): farm alpha
+	# 0.55 rides the color, look unchanged.
 	edge_smoke_refs = EdgeSmoke.build(self,
-		FarmLayout.SIZE * 0.5, 340, 52.0, 0.55)
+		FarmLayout.SIZE * 0.5, 340, 52.0,
+		{"color": Color(0.6, 0.65, 0.75, 0.55)})
 	_build_pond()
 	# Dock restored (Micheal 2026-12-19): plank pier
 	# back over the water; the fake pink bobber was

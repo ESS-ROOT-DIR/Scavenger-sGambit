@@ -458,7 +458,7 @@ static func tick(player: Node3D, state: Dictionary,
 					orbitals[i].global_position) < 2.0 \
 					and ContactGate.try_hit(contact_gate,
 						foe.get_instance_id(),
-						ContactGate.ORBITAL_INTERVAL):
+						ContactGate.CONTACT_INTERVAL):
 				proc_hit(player, foe, 6.0, "slash", "melee")
 	# Timed autos: relic VFX hides while stealthed, the
 	# hits and sounds do not.

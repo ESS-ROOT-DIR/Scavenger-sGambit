@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1837,
+ "file_count": 1846,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 61810,
-   "bytes": 1779539
+   "lines": 61964,
+   "bytes": 1784454
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 61810,
-   "bytes": 1779539
+   "lines": 61964,
+   "bytes": 1784454
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 22614
+   "bytes": 23078
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -1215,6 +1215,19 @@
     "Proof"
    ],
    "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 7d6210b. Slices one to eleven landed at debt 21. This slice is ai alone, the last generic sync candidate. brain.gd two-way merged by value, README written for the shipped surface, brain_trace.gd and plugin shells already byte-identical. No catalog-only or consumer-only files."
+  },
+  {
+   "path": "docs/GAPS_ROUND173.md",
+   "kind": "md",
+   "lines": 96,
+   "bytes": 3702,
+   "headings": [
+    "Gaps round 173: alignment slice thirteen",
+    "Synced, shipped law exact",
+    "Eyes",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 507f077. Slices one to twelve landed at debt 20, generic bucket empty. This slice is the first duplicate invented tools: floor_clamp, edge_smoke, contact_gate, the three smallest. All three synced byte-identical from clean b1d69a3 (mirrors verified identical), plugin shells gained. Catalog defaul"
   },
   {
    "path": "docs/GAPS_ROUND18.md",
@@ -2351,8 +2364,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 61810,
-   "bytes": 1779539
+   "lines": 61964,
+   "bytes": 1784454
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -5773,8 +5786,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 5882,
-   "bytes": 220610,
+   "lines": 5885,
+   "bytes": 220732,
    "functions": [
     {
      "name": "_notification",
@@ -5879,594 +5892,594 @@
     },
     {
      "name": "_build_premium_decorations",
-     "line": 908,
+     "line": 911,
      "args": "",
      "doc": "Premium decorations stand on the farm once owned, where Micheal put them. Sexy props from the premium_decorations addon, no collision, no power."
     },
     {
      "name": "_decor_base_y",
-     "line": 950,
+     "line": 953,
      "args": "at: Vector2"
     },
     {
      "name": "_decor_ring_follow",
-     "line": 976,
+     "line": 979,
      "args": ""
     },
     {
      "name": "_decor_pick_at",
-     "line": 988,
+     "line": 991,
      "args": "screen: Vector2",
      "doc": "Screen tap -> nearest decoration within a fat thumb radius of its body on screen. Claims the finger."
     },
     {
      "name": "_decor_ground_at",
-     "line": 1032,
+     "line": 1035,
      "args": "screen: Vector2"
     },
     {
      "name": "_decor_drag_to",
-     "line": 1055,
+     "line": 1058,
      "args": "screen: Vector2"
     },
     {
      "name": "_decor_drop",
-     "line": 1067,
+     "line": 1070,
      "args": ""
     },
     {
      "name": "_decor_rotate",
-     "line": 1079,
+     "line": 1082,
      "args": "degrees: float"
     },
     {
      "name": "_decor_done",
-     "line": 1089,
+     "line": 1092,
      "args": ""
     },
     {
      "name": "_decor_toggle_lock",
-     "line": 1101,
+     "line": 1104,
      "args": "",
      "doc": "Decoration lock (Micheal 2026-12-22 14:07): locked by default so nothing moves by accident. The button only pops up inside the house, top left under the status panel, lock + lantern."
     },
     {
      "name": "_decor_lock_refresh",
-     "line": 1112,
+     "line": 1115,
      "args": ""
     },
     {
      "name": "_build_decor_lock",
-     "line": 1135,
+     "line": 1138,
      "args": ""
     },
     {
      "name": "_unhandled_input",
-     "line": 1157,
+     "line": 1160,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_bounds",
-     "line": 1169,
+     "line": 1172,
      "args": "",
      "doc": "The map is 80m with a flat rim; walls keep the player on it, edge smoke shows where they are."
     },
     {
      "name": "_build_pond",
-     "line": 1182,
+     "line": 1185,
      "args": ""
     },
     {
      "name": "_build_cooking_stations",
-     "line": 1202,
+     "line": 1205,
      "args": "",
      "doc": "Tiki cooking yard way back center, separate from the house (Micheal 2026-12-19): grass-roof tiki hut over grill, tiki cauldron (elixirs), brick oven (meals) as Action stations, sitting logs and edge torches. Recipes ungated by the forge."
     },
     {
      "name": "_build_paths",
-     "line": 1217,
+     "line": 1220,
      "args": "",
      "doc": "Road and paths (Micheal 2026-12-19): paved road in from off screen behind furnace and house, driveway splitting off up to the mailbox, stone path straight to the tiki yard, dirt path breaking off curved to the dock. Built before dressing so nothing grows in the road; dressing and scatter clear it by"
     },
     {
      "name": "_nearest_cooking_station",
-     "line": 1239,
+     "line": 1242,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 1250,
+     "line": 1253,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 1278,
+     "line": 1281,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 1296,
+     "line": 1299,
      "args": ""
     },
     {
      "name": "_fence_root_name",
-     "line": 1315,
+     "line": 1318,
      "args": "c: Vector2"
     },
     {
      "name": "_build_fence",
-     "line": 1318,
+     "line": 1321,
      "args": ""
     },
     {
      "name": "_sync_plot_field",
-     "line": 1346,
+     "line": 1349,
      "args": "",
      "doc": "Bought plots appear live (Micheal round 132: plots did not appear until leaving and coming back). The field was built once at entry from the owned count then; buying grew meta but not the beds. Sync grows every per-plot array to the owned positions and builds a newly visible field's fence, so the ne"
     },
     {
      "name": "_center_gadget",
-     "line": 1366,
+     "line": 1369,
      "args": "c: Vector2, parent: Node = null",
      "doc": "Center of each eight: decoration auto waterer/tender gadget, never a plot. Visual post, tank, sprinkler head, gold orb."
     },
     {
      "name": "_fence_banners",
-     "line": 1375,
+     "line": 1378,
      "args": "c: Vector2, f: float, parent: Node = null"
     },
     {
      "name": "_fence_area",
-     "line": 1386,
+     "line": 1389,
      "args": "c: Vector2, parent: Node = null"
     },
     {
      "name": "_fence_run",
-     "line": 1399,
+     "line": 1402,
      "args": "a: Vector2, b: Vector2, parent: Node = null"
     },
     {
      "name": "set_shop_unlocked",
-     "line": 1420,
+     "line": 1423,
      "args": "on: bool",
      "doc": "The one shop toggle (Micheal round 131): building, dirt path, button, and panel flip together, persisted. Removed on new saves/games (round 142) until its unlock triggers it."
     },
     {
      "name": "set_gift_field_unlocked",
-     "line": 1442,
+     "line": 1445,
      "args": "on: bool",
      "doc": "Second fenced area toggle (Micheal round 142): fence, center gadget, and the dirt path to its gate and on to the other field flip together, persisted. Removed on new saves/games until the gift triggers it."
     },
     {
      "name": "_shop_door_pos",
-     "line": 1452,
+     "line": 1455,
      "args": "",
      "doc": "Shop door ground point: building faces farm center, door 4.6m out (same math as the path)."
     },
     {
      "name": "_build_mailbox",
-     "line": 1458,
+     "line": 1461,
      "args": ""
     },
     {
      "name": "_build_berry_bushes",
-     "line": 1473,
+     "line": 1476,
      "args": ""
     },
     {
      "name": "_nearest_berry",
-     "line": 1508,
+     "line": 1511,
      "args": ""
     },
     {
      "name": "_pick_berry",
-     "line": 1517,
+     "line": 1520,
      "args": "idx: int"
     },
     {
      "name": "_build_dressing",
-     "line": 1537,
+     "line": 1540,
      "args": ""
     },
     {
      "name": "_tree",
-     "line": 1634,
+     "line": 1637,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 1666,
+     "line": 1669,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 1688,
+     "line": 1691,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\", parent: Node = null"
     },
     {
      "name": "_water_mat",
-     "line": 1710,
+     "line": 1713,
      "args": "color: Color"
     },
     {
      "name": "_save_farm_spawn",
-     "line": 1722,
+     "line": 1725,
      "args": "",
      "doc": "Persist spawn + camera when they moved, so leaving and returning lands close to where you were."
     },
     {
      "name": "_exit_tree",
-     "line": 1731,
-     "args": ""
-    },
-    {
-     "name": "_build_player",
      "line": 1734,
      "args": ""
     },
     {
+     "name": "_build_player",
+     "line": 1737,
+     "args": ""
+    },
+    {
      "name": "_icon_texture",
-     "line": 1782,
+     "line": 1785,
      "args": "path: String",
      "doc": "Sexy HUD bar (Micheal 09:48): painted medallion icon left of a half-size bar, center top. Icon texture with a raw-PNG fallback (Micheal 2026-12-20 12:04: seed count showed, icon did not). A stale or missing import cache on the phone makes load() of a fresh PNG return null and the chip renders count-"
     },
     {
      "name": "_build_decor_bar",
-     "line": 1823,
+     "line": 1826,
      "args": "",
      "doc": "Place bar: name, turn left/right, Done. Fat targets, bottom center, only while a decoration is selected."
     },
     {
      "name": "_build_ui",
-     "line": 1869,
+     "line": 1872,
      "args": ""
     },
     {
      "name": "_set_action_bar",
-     "line": 2516,
+     "line": 2519,
      "args": "acting: bool",
      "doc": "Action bar state: grey idle, green acting."
     },
     {
      "name": "_toggle_rewards",
-     "line": 2524,
+     "line": 2527,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 2539,
+     "line": 2542,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 2573,
+     "line": 2576,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Buffs on you live in the top-left panel, named with effects (Micheal 2026-12-19); no premium, no Soul Shards on the farm."
     },
     {
      "name": "_hud_contexts",
-     "line": 2578,
+     "line": 2581,
      "args": "",
      "doc": "HUD contexts (Micheal 06:38): seed + water only in fenced plots, bait only fishing, bait overtakes seed."
     },
     {
      "name": "_in_fenced_area",
-     "line": 2590,
+     "line": 2593,
      "args": ""
     },
     {
      "name": "_on_pier",
-     "line": 2599,
+     "line": 2602,
      "args": ""
     },
     {
      "name": "_cycle_bait",
-     "line": 2612,
+     "line": 2615,
      "args": ""
     },
     {
      "name": "_ensure_farm_sound",
-     "line": 2630,
+     "line": 2633,
      "args": "",
      "doc": "Farm SFX bank must load placeholders then real files like main does; an empty bank made every farm sound silent, coin ding included (09:49)."
     },
     {
      "name": "_koi_cash_in",
-     "line": 2643,
+     "line": 2646,
      "args": "outcome: Dictionary"
     },
     {
      "name": "_refresh_hud",
-     "line": 2667,
+     "line": 2670,
      "args": ""
     },
     {
      "name": "_build_hoe",
-     "line": 2739,
+     "line": 2742,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 2821,
+     "line": 2824,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 2931,
+     "line": 2934,
      "args": "delta: float"
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 3022,
+     "line": 3025,
      "args": "plot: Dictionary",
      "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): the bare prepare tend checks the bag first, any later growing tend can still add it, never a separate interact step. An interrupted tend spends nothing. Once per plot, cleared at harvest."
     },
     {
      "name": "_start_tend",
-     "line": 3032,
+     "line": 3035,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_raining_now",
-     "line": 3054,
+     "line": 3057,
      "args": "now_unix: int = -1",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Watering is a real step (Micheal 2026-12-19: it had disappeared): dry planting lands seeded, Action at the plot waters with the can."
     },
     {
      "name": "_start_water",
-     "line": 3060,
+     "line": 3063,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 3078,
+     "line": 3081,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 3117,
+     "line": 3120,
      "args": "",
      "doc": "Watered plots finish on the real clock even untouched; the timer starts at watering."
     },
     {
      "name": "_foot_ground_y",
-     "line": 3155,
+     "line": 3158,
      "args": "x: float, z: float",
      "doc": "Ground under a tend-stance ankle: bed top inside a plot footprint, terrain elsewhere, so planted feet step onto the bed edge instead of sinking through it or floating over the grass (round 149)."
     },
     {
      "name": "_update_tend",
-     "line": 3163,
+     "line": 3166,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 3250,
+     "line": 3253,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 3482,
+     "line": 3485,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 3495,
+     "line": 3498,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 3505,
+     "line": 3508,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, prepared, seeded, watered, half, full. Rebuilt on change. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 3545,
+     "line": 3548,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot. Micheal 2026-12-22: display the pest only, no plot-number box beside it; the plot under it carries location."
     },
     {
      "name": "_refresh_crops",
-     "line": 3564,
+     "line": 3567,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 3584,
+     "line": 3587,
      "args": "i: int",
      "doc": "Time left over growing plants from watering on, label only (Micheal 2026-12-21 06:06 EST)."
     },
     {
      "name": "_nearest_plot",
-     "line": 3600,
+     "line": 3603,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 3624,
+     "line": 3627,
      "args": "kind: String"
     },
     {
      "name": "_boost_can_water",
-     "line": 3820,
+     "line": 3823,
      "args": "",
      "doc": "Boost can is infinite while the boost runs (the ad promise); otherwise the real count gates watering."
     },
     {
      "name": "_apply_pond",
-     "line": 3826,
+     "line": 3829,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_caught_banner",
-     "line": 3896,
+     "line": 3899,
      "args": "fish_id: String"
     },
     {
      "name": "_perfect_ember_ding",
-     "line": 3928,
+     "line": 3931,
      "args": ""
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 3935,
+     "line": 3938,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 3941,
+     "line": 3944,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_clear_dim_overlay",
-     "line": 3968,
+     "line": 3971,
      "args": "tag: String"
     },
     {
      "name": "_clear_craft_overlay",
-     "line": 3977,
+     "line": 3980,
      "args": ""
     },
     {
      "name": "_farm_bag_lines",
-     "line": 3989,
+     "line": 3992,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 4031,
+     "line": 4034,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 4052,
+     "line": 4055,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 4068,
+     "line": 4071,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 4074,
+     "line": 4077,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 4183,
+     "line": 4186,
      "args": "text: String"
     },
     {
      "name": "_mastery_class_title",
-     "line": 4211,
+     "line": 4214,
      "args": "class_id: String"
     },
     {
      "name": "_mastery_shop_section",
-     "line": 4215,
+     "line": 4218,
      "args": "vbox: VBoxContainer"
     },
     {
      "name": "_style_line",
-     "line": 4375,
+     "line": 4378,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 4385,
+     "line": 4388,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_open_sell_materials",
-     "line": 4432,
+     "line": 4435,
      "args": "",
      "doc": "Manual sell interface: shop_assist vendored from Godot Spike, sell-only. Inventory is the material bank itself, mutated in place; gold credits exact and whole, saved at once."
     },
     {
      "name": "_show_bag",
-     "line": 4461,
+     "line": 4464,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_clear_mail_overlay",
-     "line": 5318,
+     "line": 5321,
      "args": ""
     },
     {
      "name": "_show_mail_panel",
-     "line": 5322,
+     "line": 5325,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 5425,
+     "line": 5428,
      "args": ""
     },
     {
      "name": "_show_mail_popup",
-     "line": 5432,
+     "line": 5435,
      "args": "entry: Dictionary",
      "doc": "Grey mail popup, recipe style (Micheal 05:18): click anywhere else closes; grant claim inside."
     },
     {
      "name": "_style_farm_shop",
-     "line": 5513,
+     "line": 5516,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 5617,
+     "line": 5620,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 5634,
+     "line": 5637,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 5706,
+     "line": 5709,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 5716,
+     "line": 5719,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 5729,
+     "line": 5732,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 5804,
+     "line": 5807,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 5808,
+     "line": 5811,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 5831,
+     "line": 5834,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -26864,7 +26877,7 @@
    "path": "addons/rival_tick_toolkit/rival_tick_toolkit.gd",
    "kind": "gd",
    "lines": 490,
-   "bytes": 19241,
+   "bytes": 19249,
    "functions": [
     {
      "name": "_hook",
@@ -27377,24 +27390,24 @@
   {
    "path": "addons/edge_smoke/README.md",
    "kind": "md",
-   "lines": 12,
-   "bytes": 417,
+   "lines": 21,
+   "bytes": 849,
    "headings": [
-    "Edge Smoke Toolkit"
+    "edge_smoke"
    ],
-   "doc": "Rising particle streams past a square map rim, so an invisible barrier reads as smoke, not a wall (Hero gym port). Matches at rim 60, farm at rim 40, one source."
+   "doc": "Edge smoke: rising particle streams just past a square map rim, so an invisible barrier reads as smoke, not a wall."
   },
   {
    "path": "addons/edge_smoke/edge_smoke.gd",
    "kind": "gd",
-   "lines": 87,
-   "bytes": 3087,
+   "lines": 146,
+   "bytes": 5132,
    "functions": [
     {
      "name": "puff_texture",
-     "line": 17,
+     "line": 25,
      "args": "",
-     "doc": "Soft round puff sprite, Hero gym verbatim: radial falloff alpha, quads read as smoke, not squares."
+     "doc": "Soft round puff sprite: radial falloff alpha, so quads read as smoke, not squares."
     }
    ],
    "signals": [],
@@ -27403,8 +27416,27 @@
    ],
    "exports": [],
    "refs": [],
+   "class_name": "EdgeSmokeToolkit",
    "extends": "RefCounted",
-   "doc": "Edge smoke toolkit: rising particle streams past a square map rim, so an invisible barrier reads as smoke, not a wall (Hero gym port, Micheal 2026-12-18 matches; farm added 2026-12-19). Four streams, one per side, density scales with side length, far sides culled by visibility range for lag. No autoload, no game state: caller passes parent + rim half-extent, gets the streams back. Install: one preload line. Soft round puff sprite, Hero gym verbatim: radial falloff alpha, quads read as smoke, not squares."
+   "doc": "Edge smoke toolkit: rising particle streams past a square map rim, so an invisible barrier reads as smoke, not a wall. Four streams, one per side, density scales with side length, far sides culled by visibility range for lag. No singleton, no game state: caller passes parent + rim half-extent and gets the streams back. Look and motion are caller config (opts) with the tuned defaults below. Install: one preload line.  Junk is inert, never a script error: NAN or non-positive extent and null parents build nothing, junk opts values read shipped, extent/amount/lifetime/sizes clamp, velocity and scale ranges never invert. Soft round puff sprite: radial falloff alpha, so quads read as smoke, not squares."
+  },
+  {
+   "path": "addons/edge_smoke/plugin.cfg",
+   "kind": "cfg",
+   "lines": 7,
+   "bytes": 266
+  },
+  {
+   "path": "addons/edge_smoke/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
   },
   {
    "path": "addons/fat_slider/README.md",
@@ -27761,35 +27793,82 @@
   {
    "path": "addons/contact_gate/README.md",
    "kind": "md",
-   "lines": 13,
-   "bytes": 544,
+   "lines": 34,
+   "bytes": 1399,
    "headings": [
-    "Contact Gate"
+    "contact_gate"
    ],
-   "doc": "Per-foe hit interval for continuous contact damage, added 2026-12-19 (overnight round eighteen). Orbital blades hit every frame with no ICD, so DPS scaled with the frame-cap setting; fire and sanctuary zones dealt delta damage that Health floored to 1 per frame, stacking per overlapping zone. `advance(gate, delta)` ticks caller-owned cooldowns down, `try_hit(gate, key, interval)` admits one hit pe"
+   "doc": "Per-target hit interval for continuous contact damage (orbital blades, fire or sanctuary zones). Frame rate is not a stat: without a gate, per-frame contact hits scale DPS with the frame-cap setting, and delta-sized damage floors to a minimum per frame."
   },
   {
    "path": "addons/contact_gate/contact_gate.gd",
    "kind": "gd",
-   "lines": 58,
-   "bytes": 2049,
+   "lines": 162,
+   "bytes": 5065,
    "functions": [
     {
+     "name": "_key_name",
+     "line": 43,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 49,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 70,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_num",
+     "line": 97,
+     "args": "v: Variant, fallback: float"
+    },
+    {
+     "name": "_gate",
+     "line": 104,
+     "args": "v: Variant",
+     "doc": "Caller gate dict, or a wrapped shape holding it; anything else reads null and fails closed."
+    },
+    {
      "name": "advance",
-     "line": 30,
-     "args": "gate: Dictionary, delta: float",
-     "doc": "Bad deltas move nothing (adoption slice five): a NaN delta used to poison every gate to NaN, and NaN > 0 is false, so contact hit every frame. Junk values erase; an inf gate never expires."
+     "line": 121,
+     "args": "gate_in: Variant, delta: Variant",
+     "doc": "Tick every open gate down by delta; expired gates erase. Bad deltas move nothing; junk values erase instead of erroring. An inf gate never expires: that key hit its once, for good."
     }
    ],
    "signals": [],
    "consts": [
-    "ORBITAL_INTERVAL",
-    "ZONE_INTERVAL"
+    "CONTACT_INTERVAL",
+    "ZONE_INTERVAL",
+    "MAX_INTERVAL"
    ],
    "exports": [],
    "refs": [],
+   "class_name": "ContactGateToolkit",
    "extends": "RefCounted",
-   "doc": "Contact gate: per-foe hit interval for continuous contact damage (orbital blades, fire/sanctuary zones). Frame rate is not a stat: without this, per-frame contact hits scaled DPS with the frame-cap setting (30/60/Max), and delta damage floored to 1 per frame in Health. Caller owns the gate dictionary (state dict, body meta, or a main var), advances it by the same delta that ticks the contact, and asks try_hit before each hit. Keys are caller-chosen (foe instance id, or foe+kind so overlapping zones share one tick). No autoload; install is one preload line. Seconds between orbital blade contact hits on one foe, player and rival blades alike (shaping: 6 damage per hit reads 24 DPS at full contact, whatever the frame cap). Zone damage applies in half-second ticks at the written DPS, so the Health min-1 floor never inflates a delta-sized hit. Bad deltas move nothing (adoption slice five): a NaN delta used to poison every gate to NaN, and NaN > 0 is false, so contact hit every frame. Junk values erase; an inf gate never expires."
+   "doc": "Contact gate toolkit: per-target hit interval for continuous contact damage (orbital blades, fire or sanctuary zones). Frame rate is not a stat: without this, per-frame contact hits scale DPS with the frame-cap setting, and delta-sized damage floors to a minimum per frame in Health. The caller owns the gate dictionary (state dict, body meta, or a plain var), advances it by the same delta that ticks the contact, and asks try_hit before each hit. Keys are caller-chosen (target instance id, or target+kind so overlapping zones share one tick). No singleton, no scene tree. Install: one preload line per caller.  Junk is inert, never a script error: huge finite intervals and poisoned gate values cap at MAX_INTERVAL; only INF blocks for good. Round 139: entry points take Variant (typed args script-errored on junk and aborted the caller), bool is not seconds, a junk gate fails closed instead of admitting every hit. Round 178: string/container interval, delta, and gate values land (bool is not a number, padded/ cased keys exact-first), wrapped gates land; junk gates still fail closed. Suggested seconds between contact-weapon hits on one target: a hit every quarter second reads the same DPS a"
+  },
+  {
+   "path": "addons/contact_gate/plugin.cfg",
+   "kind": "cfg",
+   "lines": 7,
+   "bytes": 249
+  },
+  {
+   "path": "addons/contact_gate/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
   },
   {
    "path": "addons/slow_toolkit/README.md",
@@ -27951,31 +28030,72 @@
   {
    "path": "addons/floor_clamp/README.md",
    "kind": "md",
-   "lines": 12,
-   "bytes": 418,
+   "lines": 38,
+   "bytes": 1454,
    "headings": [
-    "Floor clamp"
+    "floor_clamp"
    ],
-   "doc": "One-line install: preload `floor_clamp.gd`, call `decide(y, floor_y, now, last_lift)` per body, apply `y`/`vy` when `lift` is true, stamp `last_lift`."
+   "doc": "Settle a body that sank below the terrain floor without the bounce loop (lift high, gravity drops it back into the slope, repeat). Pure decision; the caller owns bodies and terrain."
   },
   {
    "path": "addons/floor_clamp/floor_clamp.gd",
    "kind": "gd",
-   "lines": 40,
-   "bytes": 1579,
-   "functions": [],
+   "lines": 145,
+   "bytes": 4955,
+   "functions": [
+    {
+     "name": "_key_name",
+     "line": 41,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 47,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 68,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_num",
+     "line": 95,
+     "args": "v: Variant"
+    }
+   ],
    "signals": [],
    "consts": [
-    "SINK_THRESHOLD",
-    "SETTLE_OFFSET",
-    "SETTLE_VY",
-    "COOLDOWN_SECONDS",
-    "DEEP_SINK"
+    "DEFAULT_SINK_THRESHOLD",
+    "DEFAULT_SETTLE_OFFSET",
+    "DEFAULT_SETTLE_VY",
+    "DEFAULT_COOLDOWN_SECONDS",
+    "DEFAULT_DEEP_SINK"
    ],
    "exports": [],
    "refs": [],
+   "class_name": "FloorClampToolkit",
    "extends": "RefCounted",
-   "doc": "Floor clamp (Micheal 2026-12-20 07:47): Act 3 heightmap made rivals bounce and unable to act, player too. Terrain untouched. The old failsafe teleported a sunk body 3m above the floor, gravity dropped it back into the slope, repeat bounce. Now: lift only when below threshold, settle at floor + 0.05 with vertical velocity damped to a grounded -0.5, and a per-body cooldown stops repeat lifts. Deep under-map bodies rescue immediately. Pure decision; caller owns bodies and terrain. y/floor_y world heights, now/last_lift seconds. Returns {lift, y, vy}: lift true settles the body."
+   "doc": "Floor clamp: settle a body that sank below the terrain floor without the bounce loop. Lifting a sunk body well above the floor and letting gravity drop it back into a slope repeats forever, so: lift only past a sink threshold, settle just above the floor with damped vertical velocity, and a per-body cooldown stops repeat lifts. Deep under-map bodies rescue immediately, cooldown or not. A grounded body never lifts: on a steep slope the origin can read below the floor height while the capsule rests on the face, and the physics floor is the truth there. Pure decision; caller owns bodies and terrain. Install: one preload line.  Junk is inert, never a launch: settle offset clamps 0..10 (never below the floor), settle vy clamps -100..0 (damped, never launched up), threshold never exceeds the deep sink (deep rescue always reachable), cooldown caps at an hour, and junk tuning reads shipped. Junk heights never lift. Round 139: entry point takes Variant (typed args script-errored on junk), bool is not a height or tuning, on_floor counts only as an explicit bool, and a junk clock cools down instead of bypassing the cooldown. Round 178: string/container heights, clock, and tuning land (bool is"
+  },
+  {
+   "path": "addons/floor_clamp/plugin.cfg",
+   "kind": "cfg",
+   "lines": 7,
+   "bytes": 273
+  },
+  {
+   "path": "addons/floor_clamp/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
   },
   {
    "path": "addons/neutral_engage/README.md",
@@ -33197,8 +33317,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 80,
-   "bytes": 3873
+   "lines": 86,
+   "bytes": 4136
   },
   {
    "path": "tests/compliance_gate.py",
@@ -35517,6 +35637,29 @@
    ],
    "extends": "SceneTree",
    "doc": "Round171 eyes: shield bubbles per class tint/fit and blink ghost capsule, enlarged frame check. xvfb-run godot --resolution 1600x900 \\ -s tests/round171_anim_shot.gd"
+  },
+  {
+   "path": "tests/round173_edge_smoke_shot.gd",
+   "kind": "gd",
+   "lines": 52,
+   "bytes": 1742,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "EdgeSmoke"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/edge_smoke/edge_smoke.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round173 edge smoke eyes: match streams at rim 60.5 default alpha, camera inside looking out at the south stream. Run before and after the catalog sync; same seed, same frame. Harness disables visibility-range culling (it culled the streams whole under xvfb); shipped range 58 is pinned in the round173 pin instead. xvfb-run godot --resolution 1280x720 -s \\ tests/round173_edge_smoke_shot.gd"
   },
   {
    "path": "tests/round17_gaps_shot.gd",
@@ -51462,7 +51605,7 @@
    "path": "tests/test_overnight_round158_1219.gd",
    "kind": "gd",
    "lines": 200,
-   "bytes": 6875,
+   "bytes": 6877,
    "functions": [
     {
      "name": "_init",
@@ -51491,7 +51634,7 @@
     "res://game/height_fast.gd"
    ],
    "extends": "SceneTree",
-   "doc": "Round one hundred fifty-eight (Micheal 2026-12-24): adoption slice five. Heightmap pre-size + build_body + walkable junk guard, projectile swept_within predicate, cleanse identifier/brain guards, contact NaN guard. Settled law beside: pad-final timing, height_at_fast, 0.5/1.5 tolerance, monk and chakram cleanse keys, ORBITAL_INTERVAL."
+   "doc": "Round one hundred fifty-eight (Micheal 2026-12-24): adoption slice five. Heightmap pre-size + build_body + walkable junk guard, projectile swept_within predicate, cleanse identifier/brain guards, contact NaN guard. Settled law beside: pad-final timing, height_at_fast, 0.5/1.5 tolerance, monk and chakram cleanse keys, CONTACT_INTERVAL."
   },
   {
    "path": "tests/test_overnight_round159_1219.gd",
@@ -52077,6 +52220,30 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred seventy-two (Micheal 2026-12-29): Scavenger alignment slice twelve, ai alone, last generic candidate. brain.gd two-way merged by value: catalog junk guards and perf caches land (heal multiplier junk reads neutral, aggression threshold, deadline_weight generic ramp, pickup and heal scan caches, craft signature gate, guard distance precheck), shipped behavior stays exact (portal utility and ramp, tag-team focus, projectile farm ban and attack_farm cadence, crouch throttle, climb unstick timeouts, dead corpse gate, far decision cadence, melee reach horizontal, barefist penalty 25, slope hop gate). Catalog boot delay and dead _rel_hp not taken. Addon lands diverged-approved exact."
+  },
+  {
+   "path": "tests/test_overnight_round173_1219.gd",
+   "kind": "gd",
+   "lines": 258,
+   "bytes": 9206,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 39,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/contact_gate/contact_gate.gd",
+    "res://addons/edge_smoke/edge_smoke.gd",
+    "res://addons/floor_clamp/floor_clamp.gd",
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred seventy-three (Micheal 2026-12-29): Scavenger alignment slice thirteen, first duplicate invented tools: floor_clamp, edge_smoke, contact_gate synced byte-identical from the clean catalog. Shipped numbers are the catalog defaults exact (sink 0.5, settle 0.05 at vy -0.5, cooldown 1, deep 3; smoke amount 340 at rim +0.5, lifetime 3.2, alpha 0.34 match / 0.55 farm; contact 0.25 orbital, 0.5 zone). Named adapters outside the synced files: rival_tick reads DEFAULT_DEEP_SINK, orbital callers read CONTACT_INTERVAL, farm passes its 0.55 alpha as opts color. Catalog junk guards land: junk heights/clocks never lift, junk gates fail closed, junk extent or null parent builds no smoke."
   },
   {
    "path": "tests/test_overnight_round17_1219.gd",

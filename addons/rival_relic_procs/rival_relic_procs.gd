@@ -537,7 +537,7 @@ static func tick_orbitals(rival: Node3D, owned: Array,
 					blades[i].global_position) < 2.0 \
 					and ContactGate.try_hit(contact_gate,
 						foe.get_instance_id(),
-						ContactGate.ORBITAL_INTERVAL):
+						ContactGate.CONTACT_INTERVAL):
 				proc_hit(rival, foe, 6.0, "slash", "melee")
 
 ## Dash procs when a rival's motor dashes.

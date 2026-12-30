@@ -1,7 +1,7 @@
 {
  "catalog_commit": "769568c",
  "catalog_mirror_commit": "b1d69a3",
- "audited": "round172 alignment slice twelve 2026-12-29",
+ "audited": "round173 alignment slice thirteen 2026-12-29",
  "addons": {
   "ai": {
    "status": "diverged-approved",
@@ -59,9 +59,9 @@
    "vendored_from": ""
   },
   "contact_gate": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
+   "status": "identical",
+   "reason": "synced byte-identical round173 alignment slice thirteen (duplicate invented tool); CONTACT_INTERVAL 0.25 and ZONE_INTERVAL 0.5 shipped exact, junk gate fails closed, huge finite interval caps 3600; named adapters outside synced files: player_autos and rival_relic_procs read CONTACT_INTERVAL",
+   "vendored_from": "b1d69a3"
   },
   "cooking_stations": {
    "status": "diverged-debt",
@@ -109,9 +109,9 @@
    "vendored_from": ""
   },
   "edge_smoke": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
+   "status": "identical",
+   "reason": "synced byte-identical round173 alignment slice thirteen (duplicate invented tool); catalog defaults shipped exact (amount 340 match, rim +0.5, lifetime 3.2, alpha 0.34, velocity 0.9-1.5, scale 1.4-2.6, spread 12), junk extent/null parent builds nothing; named adapter outside synced files: farm passes alpha 0.55 as opts color",
+   "vendored_from": "b1d69a3"
   },
   "endless_mode": {
    "status": "diverged-approved",
@@ -144,9 +144,9 @@
    "vendored_from": ""
   },
   "floor_clamp": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
+   "status": "identical",
+   "reason": "synced byte-identical round173 alignment slice thirteen (duplicate invented tool); catalog defaults are shipped exact (sink 0.5, settle 0.05, vy -0.5, cooldown 1, deep 3), grounded never lifts, junk heights/clocks never lift; named adapter outside synced files: rival_tick_toolkit reads DEFAULT_DEEP_SINK",
+   "vendored_from": "b1d69a3"
   },
   "game_clock": {
    "status": "identical",

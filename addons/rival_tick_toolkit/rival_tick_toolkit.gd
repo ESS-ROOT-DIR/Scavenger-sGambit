@@ -245,7 +245,7 @@ static func tick(delta: float, state: Dictionary,
 			if bool(verdict["lift"]):
 				var deep: bool = floor_y \
 					- rival.global_position.y \
-					> FloorClamp.DEEP_SINK
+					> FloorClamp.DEFAULT_DEEP_SINK
 				rival.global_position.y = \
 					float(verdict["y"])
 				rival.velocity.y = float(verdict["vy"])

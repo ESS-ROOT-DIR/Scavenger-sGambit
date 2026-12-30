@@ -77,4 +77,10 @@
 # farm/cadence law kept), checker measured debt 21
 # to 20. Ratchet lowered to the measured 20, may
 # only fall from here.
-20
+# Round173 alignment slice thirteen: duplicate
+# invented tools floor_clamp, edge_smoke,
+# contact_gate synced byte-identical, named
+# adapters outside synced files, checker measured
+# debt 20 to 17. Ratchet lowered to the measured
+# 17, may only fall from here.
+17
