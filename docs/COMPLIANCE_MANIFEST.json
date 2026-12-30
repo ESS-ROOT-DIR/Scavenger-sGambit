@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round162 alignment slice two 2026-12-29",
+  "audited": "round163 alignment slice three 2026-12-29",
   "addons": {
     "ai": {
       "status": "diverged-debt",
@@ -299,9 +299,9 @@
       "vendored_from": ""
     },
     "shop_assist": {
-      "status": "diverged-debt",
-      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
-      "vendored_from": "91ef425"
+      "status": "identical",
+      "reason": "synced byte-identical round163 alignment slice three; catalog junk guards only, farm Sell materials shape pinned (sell-only, bank in place, credit exact, refunds, ready-light), Farm Shop and sell panels zero interior pixel drift",
+      "vendored_from": "b1d69a3"
     },
     "skills": {
       "status": "diverged-debt",
@@ -379,9 +379,9 @@
       "vendored_from": ""
     },
     "atomic_json": {
-      "status": "diverged-debt",
-      "reason": "was identical at round160 sync; catalog moved since (junk passes), re-sync queued in alignment slices; not auto-approved",
-      "vendored_from": "8368daf"
+      "status": "identical",
+      "reason": "synced byte-identical round163 alignment slice three; leaf junk guards only, addons/save shim and settings preload unchanged, pre-sync save loads, corrupt fallback pinned",
+      "vendored_from": "b1d69a3"
     }
   }
 }

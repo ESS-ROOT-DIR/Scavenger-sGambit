@@ -87,3 +87,16 @@ add refunds the debit (a refused credit returns the goods).
   `shop_closed`. `close()` frees the shop.
 
 Tested by `tests/test_shop_assist.gd`.
+
+Round 147: shop junk values are inert
+(Variant entry points, config, rows and
+caller vars, padded/StringName keys land
+first-wins, bool/string/NAN tuning reads
+shipped, wrong-arity hooks ignored).
+
+Round 186: shop junk second pass is inert
+(string/container prices, qty, wallet, and
+tuning land, exact keys win padded/cased
+twins, wrapped/keyed catalogs, config,
+hooks, currencies, and colors land, bool is
+not a number, junk shipped).

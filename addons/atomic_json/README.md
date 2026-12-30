@@ -28,3 +28,17 @@ as a compatibility shim extending this file, so old preloads
 keep working unchanged.
 
 Junk data is refused, never silently mangled: NAN/INF, objects, engine value types (Vector2, Color), non-string keys, and cyclic or absurdly deep structures make `write()` return false with the old file untouched and no stray `.tmp`. Packed numeric/string arrays round-trip as arrays. `read()` cleans a hand-edited non-finite float (`1e99999`) to null. Indent caps at 16 chars.
+
+Round 123: atomic_json junk values are inert (padded
+paths normalize, junk indent writes parseable JSON,
+StringName counts as text, BOM files read).
+
+Round 162: atomic_json junk values are inert
+(Variant entry points, StringName paths land,
+numeric paths and non-dict data refused,
+numeric indent lands as spaces, bool is not a
+number, padded keys preserved verbatim).
+
+Round 201: atomic_json junk second pass is inert
+(wrapped path and indent land, array/pair data
+lands, dict data verbatim, bool is not a number).

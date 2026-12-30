@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1783,
+ "file_count": 1786,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 59632,
-   "bytes": 1707106
+   "lines": 60038,
+   "bytes": 1719482
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 59632,
-   "bytes": 1707106
+   "lines": 60038,
+   "bytes": 1719482
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 18128
+   "bytes": 18280
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -1059,6 +1059,20 @@
     "Proof"
    ],
    "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game; watchdog redirected to Scavenger alignment. Baseline d11cba9. Slice one landed countdown_ring, fat_scrollbar, game_clock at debt 46."
+  },
+  {
+   "path": "docs/GAPS_ROUND163.md",
+   "kind": "md",
+   "lines": 100,
+   "bytes": 4093,
+   "headings": [
+    "Gaps round 163: alignment slice three",
+    "Synced byte-identical",
+    "Farm Shop eyes",
+    "Manifest and ratchet truth",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 5eb3703. Slices one and two landed at debt 43."
   },
   {
    "path": "docs/GAPS_ROUND17.md",
@@ -2207,8 +2221,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 59632,
-   "bytes": 1707106
+   "lines": 60038,
+   "bytes": 1719482
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -27325,8 +27339,8 @@
   {
    "path": "addons/shop_assist/README.md",
    "kind": "md",
-   "lines": 89,
-   "bytes": 3412,
+   "lines": 102,
+   "bytes": 3849,
    "headings": [
     "shop_assist",
     "Install",
@@ -27357,224 +27371,351 @@
   {
    "path": "addons/shop_assist/shop_assist.gd",
    "kind": "gd",
-   "lines": 837,
-   "bytes": 28254,
+   "lines": 1428,
+   "bytes": 44242,
    "functions": [
     {
-     "name": "install",
-     "line": 80,
-     "args": "parent: Node, config: Dictionary",
-     "doc": "One line: build, attach to parent, open. Returns the shop so the caller can connect signals or call close()."
+     "name": "_key_name",
+     "line": 97,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 103,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 126,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_textv",
+     "line": 156,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "Text lands bare, single-wrapped, or keyed; junk, numbers, and bool read empty."
+    },
+    {
+     "name": "_paintv",
+     "line": 177,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "Painted text keeps its spacing; numbers paint, bool and junk containers never do."
+    },
+    {
+     "name": "_listv",
+     "line": 216,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "A list lands bare, wrapped, keyed, or as one entry. A lone string is junk and reads empty."
+    },
+    {
+     "name": "_row",
+     "line": 241,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "Table keys normalize strip/case, exact key first: a padded or cased twin never beats the exact key. Wrapped, keyed, and array-entry tables land."
+    },
+    {
+     "name": "_channel",
+     "line": 283,
+     "args": "v: Variant, fallback: float"
+    },
+    {
+     "name": "_color_or_null",
+     "line": 364,
+     "args": "v: Variant"
+    },
+    {
+     "name": "_text",
+     "line": 370,
+     "args": "v: Variant",
+     "doc": "A name is text only: numbers and bool never name an item, a currency, or a category."
+    },
+    {
+     "name": "_paint",
+     "line": 374,
+     "args": "v: Variant"
+    },
+    {
+     "name": "_num",
+     "line": 378,
+     "args": "v: Variant, fallback: float"
+    },
+    {
+     "name": "_flag",
+     "line": 392,
+     "args": "v: Variant, fallback: bool"
+    },
+    {
+     "name": "_dict_key",
+     "line": 399,
+     "args": "d: Dictionary, key: String",
+     "doc": "Caller dictionaries keep their own keys (padded included) so in-place mutation stays visible. Exact key first, then padded/cased twins."
+    },
+    {
+     "name": "_dictv",
+     "line": 420,
+     "args": "v: Variant, keys: Array"
+    },
+    {
+     "name": "_tags",
+     "line": 425,
+     "args": "v: Variant"
+    },
+    {
+     "name": "_hook",
+     "line": 453,
+     "args": "v: Variant",
+     "doc": "Wrong-arity seams are inert, never a script error. Wrapped/keyed callables land."
+    },
+    {
+     "name": "_hook_ok",
+     "line": 458,
+     "args": "v: Variant, argc: int"
+    },
+    {
+     "name": "_shipped_palette",
+     "line": 463,
+     "args": ""
+    },
+    {
+     "name": "_color",
+     "line": 476,
+     "args": "key: String"
+    },
+    {
+     "name": "_title",
+     "line": 484,
+     "args": ""
+    },
+    {
+     "name": "_sell_fraction",
+     "line": 489,
+     "args": ""
+    },
+    {
+     "name": "_buy_markup",
+     "line": 493,
+     "args": ""
+    },
+    {
+     "name": "_allow_buy",
+     "line": 497,
+     "args": ""
+    },
+    {
+     "name": "_allow_sell",
+     "line": 501,
+     "args": ""
+    },
+    {
+     "name": "_default_currency",
+     "line": 505,
+     "args": ""
+    },
+    {
+     "name": "_clean_qty",
+     "line": 510,
+     "args": "v: Variant"
     },
     {
      "name": "example_catalog",
-     "line": 88,
+     "line": 527,
      "args": "",
      "doc": "Generic example catalog; replace with real game data."
     },
     {
      "name": "categories_of",
-     "line": 170,
-     "args": "items: Array"
+     "line": 632,
+     "args": "items: Variant"
     },
     {
      "name": "_price_key",
-     "line": 224,
-     "args": "item: Dictionary"
+     "line": 721,
+     "args": "item: Variant"
     },
     {
      "name": "open",
-     "line": 229,
-     "args": "config: Dictionary"
+     "line": 726,
+     "args": "config: Variant"
     },
     {
      "name": "close",
-     "line": 276,
+     "line": 816,
      "args": ""
     },
     {
      "name": "catalog",
-     "line": 281,
+     "line": 821,
      "args": ""
     },
     {
      "name": "item",
-     "line": 284,
-     "args": "id: String"
+     "line": 824,
+     "args": "id: Variant"
     },
     {
      "name": "balance",
-     "line": 289,
-     "args": "currency: String"
+     "line": 831,
+     "args": "currency: Variant"
     },
     {
      "name": "owned",
-     "line": 294,
-     "args": "id: String"
+     "line": 840,
+     "args": "id: Variant"
     },
     {
      "name": "_debit",
-     "line": 299,
-     "args": "currency: String, amount: int"
+     "line": 849,
+     "args": "currency: Variant, amount: Variant"
     },
     {
      "name": "_credit",
-     "line": 311,
-     "args": "currency: String, amount: int"
+     "line": 864,
+     "args": "currency: Variant, amount: Variant"
     },
     {
      "name": "_add",
-     "line": 319,
-     "args": "id: String, qty: int"
+     "line": 875,
+     "args": "id: Variant, qty: Variant"
     },
     {
      "name": "_remove",
-     "line": 325,
-     "args": "id: String, qty: int"
+     "line": 884,
+     "args": "id: Variant, qty: Variant"
     },
     {
      "name": "buy_price_of",
-     "line": 335,
-     "args": "id: String"
+     "line": 895,
+     "args": "id: Variant"
     },
     {
      "name": "sell_price_of",
-     "line": 341,
-     "args": "id: String"
+     "line": 901,
+     "args": "id: Variant"
     },
     {
      "name": "max_buy_qty",
-     "line": 345,
-     "args": "id: String"
+     "line": 906,
+     "args": "id: Variant"
     },
     {
      "name": "max_sell_qty",
-     "line": 359,
-     "args": "id: String"
+     "line": 920,
+     "args": "id: Variant"
     },
     {
      "name": "quote_buy",
-     "line": 365,
-     "args": "id: String, qty: int"
+     "line": 926,
+     "args": "id: Variant, qty: Variant"
     },
     {
      "name": "quote_sell",
-     "line": 375,
-     "args": "id: String, qty: int"
+     "line": 936,
+     "args": "id: Variant, qty: Variant"
     },
     {
      "name": "_buy_block_reason",
-     "line": 385,
+     "line": 946,
      "args": "it: Dictionary, qty: int"
     },
     {
      "name": "_sell_block_reason",
-     "line": 400,
+     "line": 961,
      "args": "it: Dictionary, qty: int"
     },
     {
      "name": "try_buy",
-     "line": 411,
-     "args": "id: String, qty: int = 1"
+     "line": 972,
+     "args": "id: Variant, qty: Variant = 1"
     },
     {
      "name": "try_sell",
-     "line": 436,
-     "args": "id: String, qty: int = 1"
+     "line": 999,
+     "args": "id: Variant, qty: Variant = 1"
     },
     {
      "name": "_fail",
-     "line": 461,
-     "args": "id: String, reason: String"
+     "line": 1026,
+     "args": "id: Variant, reason: Variant"
     },
     {
      "name": "restock",
-     "line": 467,
-     "args": "id: String, amount: int"
+     "line": 1034,
+     "args": "id: Variant, amount: Variant"
     },
     {
      "name": "set_stock",
-     "line": 473,
-     "args": "id: String, amount: int"
+     "line": 1043,
+     "args": "id: Variant, amount: Variant"
     },
     {
      "name": "stock_of",
-     "line": 479,
-     "args": "id: String"
+     "line": 1053,
+     "args": "id: Variant"
     },
     {
      "name": "_reason_text",
-     "line": 482,
-     "args": "reason: String"
-    },
-    {
-     "name": "_style",
-     "line": 494,
-     "args": "color: Color, radius: int = 10"
-    },
-    {
-     "name": "_label",
-     "line": 507,
-     "args": "text: String, size: int = 18, color_key: String = \"text\""
+     "line": 1057,
+     "args": "reason: Variant"
     },
     {
      "name": "_button",
-     "line": 515,
-     "args": "text: String"
+     "line": 1096,
+     "args": "text: Variant"
     },
     {
      "name": "_window_width",
-     "line": 528,
+     "line": 1109,
      "args": ""
     },
     {
      "name": "_ensure_built",
-     "line": 533,
+     "line": 1114,
      "args": ""
     },
     {
      "name": "set_mode",
-     "line": 686,
-     "args": "mode: String"
+     "line": 1268,
+     "args": "mode: Variant"
     },
     {
      "name": "set_category",
-     "line": 695,
-     "args": "category: String"
+     "line": 1281,
+     "args": "category: Variant"
     },
     {
      "name": "select",
-     "line": 699,
-     "args": "id: String"
+     "line": 1287,
+     "args": "id: Variant"
     },
     {
      "name": "set_qty",
-     "line": 705,
-     "args": "qty: int"
+     "line": 1295,
+     "args": "qty: Variant"
     },
     {
      "name": "visible_items",
-     "line": 711,
+     "line": 1300,
      "args": ""
     },
     {
      "name": "refresh",
-     "line": 715,
+     "line": 1304,
      "args": ""
     },
     {
      "name": "refresh_detail",
-     "line": 768,
+     "line": 1359,
      "args": ""
     },
     {
      "name": "_on_confirm",
-     "line": 819,
+     "line": 1410,
      "args": ""
     },
     {
      "name": "_unhandled_key_input",
-     "line": 827,
+     "line": 1418,
      "args": "event: InputEvent"
     }
    ],
@@ -27594,7 +27735,7 @@
    "refs": [],
    "class_name": "ShopAssist",
    "extends": "Control",
-   "doc": "The complete buy/sell shop standard: one line in, a proper shop interface out. Buy/Sell tabs, category tabs from data, search, sort, item rows, detail panel, quantity stepper, exact total before confirm, balances header. The caller owns the catalog, the wallet, and the inventory through plain dictionaries or callables; this owns the interface and the transaction guards. No game names, no preloads, zero dependencies. Delete the folder to uninstall.  Install / open, one line: ShopAssist.install(self, {\"catalog\": [...], \"balances\": {\"gold\": 500}, \"inventory\": {}}) Balances/inventory dictionaries are mutated in place, so the caller reads the result from its own data. Callables (balance_fn, debit_fn, credit_fn, owned_fn, add_fn, remove_fn, can_buy_fn, can_sell_fn, on_buy, on_sell) override the dictionaries when supplied. A missing wallet never makes priced items free and never goes negative. One line: build, attach to parent, open. Returns the shop so the caller can connect signals or call close()."
+   "doc": "The complete buy/sell shop standard: one line in, a proper shop interface out. Buy/Sell tabs, category tabs from data, search, sort, item rows, detail panel, quantity stepper, exact total before confirm, balances header. The caller owns the catalog, the wallet, and the inventory through plain dictionaries or callables; this owns the interface and the transaction guards. No game names, no preloads, zero dependencies. Delete the folder to uninstall.  Install / open, one line: ShopAssist.install(self, {\"catalog\": [...], \"balances\": {\"gold\": 500}, \"inventory\": {}}) Balances/inventory dictionaries are mutated in place, so the caller reads the result from its own data. Callables (balance_fn, debit_fn, credit_fn, owned_fn, add_fn, remove_fn, can_buy_fn, can_sell_fn, on_buy, on_sell) override the dictionaries when supplied. A missing wallet never makes priced items free and never goes negative.  Round 147: entry points, config, catalog rows and caller vars take Variant (junk typed args aborted the caller, junk locked/allow bool() errored inside), padded/StringName keys land first-wins, bool/string/NAN tuning and prices read shipped, explicit-bool flags only, wrong-arity hooks are ignored f"
   },
   {
    "path": "addons/fat_scrollbar/README.md",
@@ -28016,8 +28157,8 @@
   {
    "path": "addons/atomic_json/README.md",
    "kind": "md",
-   "lines": 30,
-   "bytes": 1555,
+   "lines": 44,
+   "bytes": 2072,
    "headings": [
     "atomic_json"
    ],
@@ -28026,30 +28167,52 @@
   {
    "path": "addons/atomic_json/atomic_json.gd",
    "kind": "gd",
-   "lines": 119,
-   "bytes": 4167,
+   "lines": 250,
+   "bytes": 8164,
    "functions": [
     {
-     "name": "_json_safe",
-     "line": 38,
+     "name": "_key_name",
+     "line": 47,
+     "args": "k: Variant",
+     "doc": "True only for values JSON can represent without loss or invention. Depth caps cycles: a self-referential structure walks down to the cap and is refused, never recursed forever. Round 162: junk values are inert. Variant entry points, StringName paths land, numeric paths and non-dict data refused, num"
+    },
+    {
+     "name": "_has_key",
+     "line": 54,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_clean_path",
+     "line": 102,
+     "args": "path: Variant"
+    },
+    {
+     "name": "_clean_indent",
+     "line": 112,
+     "args": "indent: Variant",
+     "doc": "Indent is whitespace or it is nothing: a junk indent must never write a file read() cannot parse back. A numeric indent (2, \"2\") means that many spaces, capped."
+    },
+    {
+     "name": "_normalize",
+     "line": 133,
      "args": "value: Variant, depth: int",
-     "doc": "True only for values JSON can represent without loss or invention. Depth caps cycles: a self-referential structure walks down to the cap and is refused, never recursed forever."
+     "doc": "StringName counts as text, as everywhere else in the kit."
+    },
+    {
+     "name": "_json_safe",
+     "line": 151,
+     "args": "value: Variant, depth: int"
     },
     {
      "name": "_clean",
-     "line": 70,
+     "line": 184,
      "args": "value: Variant, depth: int",
      "doc": "Non-finite floats from a hand-edited file read as null, the same value JSON itself gives an unrepresentable number."
     },
     {
-     "name": "write",
-     "line": 87,
-     "args": "path: String, data: Dictionary, indent := \"\""
-    },
-    {
      "name": "read",
-     "line": 112,
-     "args": "path: String"
+     "line": 239,
+     "args": "path: Variant"
     }
    ],
    "signals": [],
@@ -31799,8 +31962,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 21,
-   "bytes": 1181
+   "lines": 26,
+   "bytes": 1415
   },
   {
    "path": "tests/compliance_gate.py",
@@ -33866,6 +34029,28 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred sixty-two eyes: title screen before/after the title_border re-sync. The border is pinned; any pixel drift is a flag, not a ship. xvfb-run godot --resolution 2400x1080 \\ -s tests/round162_title_shot.gd"
+  },
+  {
+   "path": "tests/round163_farm_shop_shot.gd",
+   "kind": "gd",
+   "lines": 42,
+   "bytes": 1379,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 8,
+     "args": "",
+     "doc": "Round one hundred sixty-three eyes: farm Shop panel (Sell materials, Relic Mastery workstation) and the shop_assist sell interface, before and after the catalog sync. Zero drift is the pass. xvfb-run godot --resolution 2400x1080 -s tests/round163_farm_shop_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred sixty-three eyes: farm Shop panel (Sell materials, Relic Mastery workstation) and the shop_assist sell interface, before and after the catalog sync. Zero drift is the pass. xvfb-run godot --resolution 2400x1080 -s tests/round163_farm_shop_shot.gd"
   },
   {
    "path": "tests/round16_gaps_shot.gd",
@@ -50058,6 +50243,39 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred sixty-two (Micheal 2026-12-29): Scavenger alignment slice two. Catalog moved since the round160 syncs; skyhook_toolkit, talk_bubble, and title_border re-sync byte-identical from the clean catalog. Junk guards land, shipped defaults and call-site behavior stay pinned: Zephyr Skyhook pick/anchor, rival talk bubbles, title border palette and inset (the pinned title screen). Typed entry points script-error on junk and abort the caller, so junk blocks only run once the sync lands Variant params; before that the gate check itself is the counted red."
+  },
+  {
+   "path": "tests/test_overnight_round163_1219.gd",
+   "kind": "gd",
+   "lines": 251,
+   "bytes": 8006,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 61,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 64,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ShopAssist",
+    "AtomicJson",
+    "RunEconomy"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/atomic_json/",
+    "res://addons/save/atomic_json.gd",
+    "res://addons/shop_assist/shop_assist.gd",
+    "res://game/run_economy.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred sixty-three (Micheal 2026-12-29): Scavenger alignment slice three. shop_assist and atomic_json re-sync byte-identical from the clean catalog. Junk guards land; the farm Sell materials shape (sell-only, bank mutated in place, credit_fn exact gold, refunds) and save/settings persistence through the addons/save shim stay pinned. Typed entry points script-error on junk and abort the caller, so junk blocks only run once the sync lands Variant params; before that the gate check itself is the counted red."
   },
   {
    "path": "tests/test_overnight_round16_1219.gd",

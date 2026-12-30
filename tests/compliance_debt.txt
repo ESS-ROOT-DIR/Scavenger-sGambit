@@ -18,4 +18,9 @@
 # b1d69a3 (mirrors verified identical), checker measured
 # debt 46 to 43. Ratchet lowered to the measured 43,
 # may only fall from here.
-43
+# Round163 alignment slice three: synced shop_assist
+# and atomic_json byte-identical from clean b1d69a3
+# (mirrors verified identical), checker measured
+# debt 43 to 41. Ratchet lowered to the measured 41,
+# may only fall from here.
+41
