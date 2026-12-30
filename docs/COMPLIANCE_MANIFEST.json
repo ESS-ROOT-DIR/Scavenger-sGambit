@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round167 alignment slice seven 2026-12-29",
+  "audited": "round168 alignment slice eight 2026-12-29",
   "addons": {
     "ai": {
       "status": "diverged-debt",
@@ -74,9 +74,9 @@
       "vendored_from": "b1d69a3"
     },
     "crafting": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "diverged-approved",
+      "reason": "shared crafting.gd recipe.gd README plugin shell synced byte-identical round168 alignment slice eight; catalog slug law kept exact by data adapter cluster_bomb requires iron_bomb, tier consume and auto-craft unchanged; catalog-only crafting_ui.gd and station.gd omitted: game has no crafting station surface, cooking_stations and backpack panel own shipped crafting, no dead UI for count",
+      "vendored_from": "b1d69a3"
     },
     "crafting_hotbar_toolkit": {
       "status": "diverged-debt",
@@ -294,9 +294,9 @@
       "vendored_from": "b1d69a3"
     },
     "services": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "diverged-approved",
+      "reason": "shared leaderboard.gd README plugin shell synced byte-identical round168 alignment slice eight, junk guards only, arcade filing seam unchanged; catalog-only achievement.gd and achievements.gd omitted: game has no achievements surface, quests and rivals stay prestige locked and meta unlocks own shipped progression, no dead code for count",
+      "vendored_from": "b1d69a3"
     },
     "shop_assist": {
       "status": "identical",
@@ -304,9 +304,9 @@
       "vendored_from": "b1d69a3"
     },
     "skills": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "diverged-approved",
+      "reason": "shared skill.gd skill_tree.gd README plugin shell synced byte-identical round168 alignment slice eight, junk guards only, auto-leveling and relic grant revoke unchanged; catalog-only skill_tree_ui.gd omitted: game has no skill tree surface, skills panel and passive table are the shipped surface, no dead UI for count",
+      "vendored_from": "b1d69a3"
     },
     "skins": {
       "status": "diverged-approved",

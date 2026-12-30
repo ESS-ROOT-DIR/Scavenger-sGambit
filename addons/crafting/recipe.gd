@@ -17,10 +17,17 @@ extends Resource
 ## no gate. Read against the body abilities flag of the same name,
 ## set when the skill applies (crossbow). No body, no craft.
 @export var requires_skill := ""
-## Lower-tier weapon ids, any one of which must be carried to
-## craft this and is consumed by the craft (higher tier weapons
-## consume the lower tier, Micheal, all classes).
+## Lower-tier weapon title slugs, any one of which must
+## be carried to craft this and is consumed by the craft
+## (an upgrade consumes the tier below it). Primary
+## weapon output only; item and secondary recipes that
+## set this refuse to craft instead of passing free.
 @export var requires_weapon_any: Array = []
 @export var output: Resource
 @export var output_weapon: Resource
 @export var output_amount := 1
+## Station id ("oven", "mill") for a timed recipe, or "" for an instant
+## bag craft. Station recipes output items only.
+@export var station := ""
+## Seconds a station takes to make one.
+@export var craft_time := 0.0

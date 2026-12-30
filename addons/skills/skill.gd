@@ -20,3 +20,14 @@ extends Resource
 ## granted by a shrine draft, so an auto-spending Brain cannot brick
 ## its build on a trade-off relic.
 @export_enum("tree", "shrine", "cursed_shrine") var pool := "tree"
+
+## Proc/synergy hooks: tags shared with weapons/relics, and an optional
+## trigger (on_hit, on_kill, on_stagger, interval) the game's
+## ProcTriggers registry fires. trigger_effect names a built-in
+## (chain_lightning, explosion, orbital_strike, spawn_bats) or a
+## game-registered effect id. Empty trigger = plain stat skill/relic.
+@export var tags: Array[String] = []
+@export_enum("none", "on_hit", "on_kill", "on_stagger", "interval") var trigger := "none"
+@export var trigger_effect := ""
+@export var trigger_chance := 1.0
+@export var trigger_cooldown := 0.0

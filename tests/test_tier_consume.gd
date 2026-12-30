@@ -45,7 +45,7 @@ func _init() -> void:
 					crafting.can_craft(recipe, bag, body))
 			else:
 				check(class_id + " " + tier_id + " requires " + prev,
-					prev in recipe.requires_weapon_any, recipe.requires_weapon_any)
+					{"bomb": "iron_bomb"}.get(prev, prev) in recipe.requires_weapon_any, recipe.requires_weapon_any)
 			check(class_id + " craft " + tier_id, crafting.craft(recipe, bag, body))
 			var owned: Array = abilities.weapons.map(func(w): return _weapon_id(str(w.title)))
 			check(class_id + " owns " + tier_id, tier_id in owned, owned)

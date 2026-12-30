@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1819,
+ "file_count": 1823,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 61193,
-   "bytes": 1754153
+   "lines": 61387,
+   "bytes": 1761969
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 61193,
-   "bytes": 1754153
+   "lines": 61387,
+   "bytes": 1761969
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 19925
+   "bytes": 20613
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -1130,6 +1130,21 @@
     "Proof"
    ],
    "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline cf80310. Slices one to six landed at debt 32."
+  },
+  {
+   "path": "docs/GAPS_ROUND168.md",
+   "kind": "md",
+   "lines": 119,
+   "bytes": 4526,
+   "headings": [
+    "Gaps round 168: alignment slice eight",
+    "Synced byte-identical",
+    "Catalog-only decisions, explicit",
+    "Eyes",
+    "Manifest and ratchet truth",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline eaf56cf. Slices one to seven landed at debt 29."
   },
   {
    "path": "docs/GAPS_ROUND17.md",
@@ -2278,8 +2293,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 61193,
-   "bytes": 1754153
+   "lines": 61387,
+   "bytes": 1761969
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -18928,12 +18943,15 @@
   {
    "path": "addons/skills/README.md",
    "kind": "md",
-   "lines": 19,
-   "bytes": 855,
+   "lines": 75,
+   "bytes": 3436,
    "headings": [
-    "Skills"
+    "Skills",
+    "Skill",
+    "SkillTree",
+    "The UI"
    ],
-   "doc": "A skill tree: data is one `.tres` per node, logic lives in `skill_tree.gd`, and the game decides how points are earned and how effects are applied."
+   "doc": "A skill tree: data is one `.tres` per node in `data/skills/` (19 skills ship), logic lives in `skill_tree.gd`, the screen lives in `skill_tree_ui.gd`, and the game decides how points are earned and how effects are applied. Nothing here is an autoload or a `class_name`: preload the scripts and instantiate them, the way `demo/gym.gd` does."
   },
   {
    "path": "addons/skills/plugin.cfg",
@@ -18956,8 +18974,8 @@
   {
    "path": "addons/skills/skill.gd",
    "kind": "gd",
-   "lines": 22,
-   "bytes": 1067,
+   "lines": 33,
+   "bytes": 1631,
    "functions": [],
    "signals": [],
    "consts": [],
@@ -18969,83 +18987,125 @@
     "prereqs",
     "exclusive_group",
     "effects",
-    "pool"
+    "pool",
+    "tags",
+    "trigger",
+    "trigger_effect",
+    "trigger_chance",
+    "trigger_cooldown"
    ],
    "refs": [],
    "extends": "Resource",
-   "doc": "One node in a skill tree. A new skill is a new file in data/skills/. Effects are stat -> amount, e.g. {\"max_health\": 10.0, \"damage\": 0.1}. Stats the gym knows: max_health, damage, secondary_damage, move_speed, shield, dash_chance, crit_chance, crit_mult, dash_cooldown, crouch_crit, ambush, thorns, projectile_speed. An unknown stat is silently ignored when the skill is applied. Effects may be negative: a cursed relic trades a cost for an upside. Mutually exclusive group: unlocking one locks the rest of the group. Who may buy this: \"tree\" skills are bought with points (players and Brains alike). \"shrine\" and \"cursed_shrine\" relics are only ever granted by a shrine draft, so an auto-spending Brain cannot brick its build on a trade-off relic."
+   "doc": "One node in a skill tree. A new skill is a new file in data/skills/. Effects are stat -> amount, e.g. {\"max_health\": 10.0, \"damage\": 0.1}. Stats the gym knows: max_health, damage, secondary_damage, move_speed, shield, dash_chance, crit_chance, crit_mult, dash_cooldown, crouch_crit, ambush, thorns, projectile_speed. An unknown stat is silently ignored when the skill is applied. Effects may be negative: a cursed relic trades a cost for an upside. Mutually exclusive group: unlocking one locks the rest of the group. Who may buy this: \"tree\" skills are bought with points (players and Brains alike). \"shrine\" and \"cursed_shrine\" relics are only ever granted by a shrine draft, so an auto-spending Brain cannot brick its build on a trade-off relic. Proc/synergy hooks: tags shared with weapons/relics, and an optional trigger (on_hit, on_kill, on_stagger, interval) the game's ProcTriggers registry fires. trigger_effect names a built-in (chain_lightning, explosion, orbital_strike, spawn_bats) or a game-registered effect id. Empty trigger = plain stat skill/relic."
   },
   {
    "path": "addons/skills/skill_tree.gd",
    "kind": "gd",
-   "lines": 94,
-   "bytes": 2419,
+   "lines": 197,
+   "bytes": 5064,
    "functions": [
     {
+     "name": "_clean_id",
+     "line": 23,
+     "args": "v: Variant"
+    },
+    {
+     "name": "_skill_id",
+     "line": 29,
+     "args": "s: Resource"
+    },
+    {
+     "name": "_is_skill",
+     "line": 37,
+     "args": "s: Resource",
+     "doc": "A skill row must carry the skill shape; a bare resource with only an id is junk, however it was loaded."
+    },
+    {
+     "name": "_cost",
+     "line": 42,
+     "args": "s: Resource"
+    },
+    {
+     "name": "_clean_text",
+     "line": 51,
+     "args": "v: Variant"
+    },
+    {
+     "name": "_points",
+     "line": 55,
+     "args": ""
+    },
+    {
+     "name": "_is_loaded",
+     "line": 59,
+     "args": "s: Resource"
+    },
+    {
      "name": "load_skills",
-     "line": 16,
+     "line": 64,
      "args": "list: Array"
     },
     {
      "name": "skill",
-     "line": 20,
+     "line": 70,
      "args": "id: String"
     },
     {
      "name": "all_skills",
-     "line": 23,
+     "line": 78,
      "args": ""
     },
     {
      "name": "skill_count",
-     "line": 26,
+     "line": 87,
      "args": ""
     },
     {
      "name": "is_unlocked",
-     "line": 29,
+     "line": 91,
      "args": "id: String"
     },
     {
      "name": "can_unlock",
-     "line": 32,
+     "line": 95,
      "args": "s: Resource"
     },
     {
      "name": "unlock",
-     "line": 48,
+     "line": 115,
      "args": "s: Resource"
     },
     {
      "name": "grant",
-     "line": 59,
+     "line": 127,
      "args": "s: Resource",
      "doc": "Shrine path: take a loaded relic for free. Ignores cost and prereqs, but never an id that is already unlocked or was not loaded."
     },
     {
      "name": "revoke",
-     "line": 68,
+     "line": 139,
      "args": "id: String",
-     "doc": "Remove one granted skill without touching points or other skills. Class relic swaps use this so another class's relics go inactive."
+     "doc": "Remove one granted skill without touching points or other skills. Swap and respec callers use this; any points refund is the caller's law, not baked in here. False when the id was not unlocked."
     },
     {
      "name": "add_points",
-     "line": 73,
-     "args": "n: int"
+     "line": 148,
+     "args": "n: int",
+     "doc": "Negative grants are inert; stored negative points self-heal."
     },
     {
      "name": "effect_total",
-     "line": 77,
+     "line": 155,
      "args": "stat: String"
     },
     {
      "name": "available",
-     "line": 83,
+     "line": 179,
      "args": ""
     },
     {
      "name": "unlocked_skills",
-     "line": 90,
+     "line": 187,
      "args": ""
     }
    ],
@@ -19057,7 +19117,7 @@
    "exports": [],
    "refs": [],
    "extends": "Node",
-   "doc": "Skill points, prerequisites, and effect totals. The game decides how points are earned (here: one per level-up) and applies the effects. load_skills() accumulates: loading again keeps old skills, and a duplicate id replaces the earlier skill. An unlocked id that is no longer loaded crashes can_unlock(), effect_total(), and unlocked_skills()."
+   "doc": "Skill points, prerequisites, and effect totals. The game decides how points are earned (here: one per level-up) and applies the effects. load_skills() accumulates: loading again keeps old skills, and a duplicate id replaces the earlier skill.  Junk cannot mint points or void the tree: null, blank-id, and non-skill rows are skipped on load (the rest still load), only the exact loaded skill can unlock or be granted (an unloaded or impostor resource with a known id is refused), a negative cost reads 0, negative point grants are inert, and junk or non-finite effect values read 0. An unlocked id that is no longer loaded is skipped by every read, never a crash."
   },
   {
    "path": "addons/draft/README.md",
@@ -19619,44 +19679,58 @@
   {
    "path": "addons/crafting/README.md",
    "kind": "md",
-   "lines": 6,
-   "bytes": 280,
+   "lines": 54,
+   "bytes": 2766,
    "headings": [
-    "Crafting"
+    "Crafting",
+    "Stations",
+    "See also"
    ],
-   "doc": "Vendored from the Hero3D toolbox: `recipe.gd` (inputs, requires, skill gate, item or weapon output) and `crafting.gd` (atomic craft from a bag; a weapon is crafted once per body). Local recipe tuning: rope and bandage take herbs until animals land. See `VENDORED.md`."
+   "doc": "Recipes turn bag items into a new item or a weapon. Wood and stone finally have a use. Nothing here is an autoload or a `class_name`: preload the scripts and instantiate them, the way `demo/gym.gd` does."
   },
   {
    "path": "addons/crafting/crafting.gd",
    "kind": "gd",
-   "lines": 136,
-   "bytes": 5758,
+   "lines": 182,
+   "bytes": 7146,
    "functions": [
     {
      "name": "can_craft",
-     "line": 13,
+     "line": 17,
      "args": "recipe: Resource, bag: Node, body: Node = null"
     },
     {
-     "name": "_weapon_id",
-     "line": 61,
-     "args": "title: String"
+     "name": "required_weapon_ids",
+     "line": 57,
+     "args": "recipe: Resource",
+     "doc": "Weapon ids a recipe requires carried-and-consumed, normalized to title slugs (\"Stone Dagger\" -> \"stone_dagger\"). Junk entries (non-strings, blanks) are ignored; an all-junk list is no gate. No name mapping table: the recipe names the slug the weapon title actually makes."
+    },
+    {
+     "name": "_weapon_slug",
+     "line": 69,
+     "args": "text: String"
+    },
+    {
+     "name": "has_ingredients",
+     "line": 89,
+     "args": "recipe: Resource, bag: Node, body: Node = null",
+     "doc": "Inputs, required tools and skill gate; shared with station.gd."
     },
     {
      "name": "craft",
-     "line": 67,
+     "line": 112,
      "args": "recipe: Resource, bag: Node, body: Node = null",
      "doc": "True when the output was made. False spends nothing."
     },
     {
      "name": "craftable",
-     "line": 121,
+     "line": 167,
      "args": "recipes: Array, bag: Node, body: Node = null",
      "doc": "Every recipe in the list the bag can afford right now."
     },
     {
      "name": "_fits",
-     "line": 129,
+     "line": 175,
      "args": "recipe: Resource, bag: Node",
      "doc": "The output fits if a dry run on a copy of the bag takes it all."
     }
@@ -19669,11 +19743,10 @@
    ],
    "exports": [],
    "refs": [
-    "res://addons/inventory/inventory.gd",
-    "res://data/items/rope.tres"
+    "res://addons/inventory/inventory.gd"
    ],
    "extends": "Node",
-   "doc": "Craft from a bag. Atomic: nothing is spent when the craft cannot finish, including when the output has nowhere to go in a full bag; a partial output is rolled back before the inputs are refunded. Two data shapes to avoid: a recipe with both outputs crafts the weapon and ignores the item, and a requires entry that overlaps inputs is still consumed with the inputs."
+   "doc": "Craft from a bag. Atomic: nothing is spent when the craft cannot finish, including when the output has nowhere to go in a full bag; a partial output is rolled back before the inputs are refunded. Two data shapes to avoid: a recipe with both outputs crafts the weapon and ignores the item, and a requires entry that overlaps inputs is still consumed with the inputs. Item refunded (x2) when a sling is replaced by a crafted secondary. Injected data path (gap closure row 5); empty string disables it."
   },
   {
    "path": "addons/crafting/plugin.cfg",
@@ -19696,8 +19769,8 @@
   {
    "path": "addons/crafting/recipe.gd",
    "kind": "gd",
-   "lines": 26,
-   "bytes": 1269,
+   "lines": 33,
+   "bytes": 1583,
    "functions": [],
    "signals": [],
    "consts": [],
@@ -19710,11 +19783,13 @@
     "requires_weapon_any",
     "output",
     "output_weapon",
-    "output_amount"
+    "output_amount",
+    "station",
+    "craft_time"
    ],
    "refs": [],
    "extends": "Resource",
-   "doc": "One .tres per recipe. inputs is item id -> amount. Set one output: an item (output, into the bag) or a weapon (output_weapon, onto the body's weapons list, or the secondary slot). If both are set, the weapon wins and the item is ignored, and output_amount is shown by the UI but ignored for a weapon. A weapon is crafted once: a body that already has it cannot craft another, but can_craft with no body cannot check that and returns true. A tool the body must carry to use this recipe, but is not consumed: a torch to cook with, a workbench to build at. Item id -> amount. Skill id the body must have unlocked to craft this, or \"\" for no gate. Read against the body abilities flag of the same name, set when the skill applies (crossbow). No body, no craft. Lower-tier weapon ids, any one of which must be carried to craft this and is consumed by the craft (higher tier weapons consume the lower tier, Micheal, all classes)."
+   "doc": "One .tres per recipe. inputs is item id -> amount. Set one output: an item (output, into the bag) or a weapon (output_weapon, onto the body's weapons list, or the secondary slot). If both are set, the weapon wins and the item is ignored, and output_amount is shown by the UI but ignored for a weapon. A weapon is crafted once: a body that already has it cannot craft another, but can_craft with no body cannot check that and returns true. A tool the body must carry to use this recipe, but is not consumed: a torch to cook with, a workbench to build at. Item id -> amount. Skill id the body must have unlocked to craft this, or \"\" for no gate. Read against the body abilities flag of the same name, set when the skill applies (crossbow). No body, no craft. Lower-tier weapon title slugs, any one of which must be carried to craft this and is consumed by the craft (an upgrade consumes the tier below it). Primary weapon output only; item and secondary recipes that set this refuse to craft instead of passing free. Station id (\"oven\", \"mill\") for a timed recipe, or \"\" for an instant bag craft. Station recipes output items only. Seconds a station takes to make one."
   },
   {
    "path": "addons/combat/README.md",
@@ -24302,39 +24377,86 @@
    "extends": "EditorPlugin"
   },
   {
+   "path": "addons/services/README.md",
+   "kind": "md",
+   "lines": 68,
+   "bytes": 3334,
+   "headings": [
+    "Services",
+    "Achievements",
+    "Leaderboard",
+    "The backend seam",
+    "What is not here"
+   ],
+   "doc": "Achievements and leaderboards that work offline, with a seam for Play Games. Nothing here is an autoload or a `class_name`: preload the scripts and instantiate them, the way `demo/gym.gd` does. No backend is set in the gym, so both run local-only there."
+  },
+  {
    "path": "addons/services/leaderboard.gd",
    "kind": "gd",
-   "lines": 42,
-   "bytes": 1518,
+   "lines": 247,
+   "bytes": 7635,
    "functions": [
     {
-     "name": "submit",
-     "line": 16,
-     "args": "board: String, score: int, player_name := \"You\""
+     "name": "_key_name",
+     "line": 27,
+     "args": "k: Variant",
+     "doc": "Round 202: containers land beside bare values. Padded/cased wrapper keys land exact-first."
+    },
+    {
+     "name": "_has_key",
+     "line": 34,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_clean_text",
+     "line": 83,
+     "args": "value: Variant"
+    },
+    {
+     "name": "_clean_score",
+     "line": 97,
+     "args": "value: Variant",
+     "doc": "Round 163: junk values are inert. Variant entry points and caller vars, StringName/padded boards land, string scores and top counts land, bool is not a number, numeric boards refused, single/array rows land. Cap before int(): a huge float must clamp, never overflow."
+    },
+    {
+     "name": "_rows_list",
+     "line": 114,
+     "args": "raw: Variant",
+     "doc": "Board rows: a list, one row dict, or nothing."
     },
     {
      "name": "top",
-     "line": 25,
-     "args": "board: String, n := 5"
+     "line": 157,
+     "args": "board: Variant, n: Variant = 5"
     },
     {
      "name": "best",
-     "line": 28,
-     "args": "board: String"
+     "line": 167,
+     "args": "board: Variant"
+    },
+    {
+     "name": "_entries",
+     "line": 173,
+     "args": "board: Variant"
+    },
+    {
+     "name": "_ensure_loaded",
+     "line": 207,
+     "args": ""
     },
     {
      "name": "_load",
-     "line": 32,
+     "line": 211,
      "args": ""
     },
     {
      "name": "_save",
-     "line": 38,
+     "line": 235,
      "args": ""
     },
     {
      "name": "_ready",
-     "line": 41,
+     "line": 246,
      "args": ""
     }
    ],
@@ -24346,10 +24468,10 @@
    ],
    "exports": [],
    "refs": [
-    "res://addons/save/atomic_json.gd"
+    "res://addons/atomic_json/atomic_json.gd"
    ],
    "extends": "Node",
-   "doc": "A local leaderboard, with a backend seam. submit() keeps the top 10 scores per board (top() returns 5 by default) and persists to user://leaderboard.json. The file loads in _ready(), so a submit before that overwrites the persisted boards. Set `backend` to a Play Games plugin later and submits forward to it too. The backend only needs submit_score(board, score)."
+   "doc": "A local leaderboard, with a backend seam. submit() keeps the top 10 scores per board (top() returns 5 by default) and persists to user://leaderboard.json. The file loads in _ready(), and also lazily on first use, so a submit before _ready() merges with the persisted boards instead of overwriting them. Set `backend` to a Play Games plugin later and submits forward to it too. The backend only needs submit_score(board, score).  Junk cannot wedge a board: a hand-edited save (board not an array, entries that are not dicts, missing scores; string scores land, round 163) loads as the clean subset, sorted and capped, instead of script-erroring best()/top()/submit(). An empty board name submits nowhere, an empty player name reads \"You\", a negative top(n) reads empty, and a freed backend forwards nowhere. Round 202: containers land beside bare values. Padded/cased wrapper keys land exact-first."
   },
   {
    "path": "addons/services/plugin.cfg",
@@ -30978,7 +31100,7 @@
    "path": "data/recipes/cluster_bomb.tres",
    "kind": "tres",
    "lines": 13,
-   "bytes": 412,
+   "bytes": 417,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/cluster_bomb.tres"
@@ -30989,7 +31111,7 @@
     "inputs": "{\"mithril\": 1, \"iron_ore\": 3, \"hide\": 2}",
     "output_weapon": "ExtResource(\"w\")",
     "output_amount": "1",
-    "requires_weapon_any": "[\"bomb\"]"
+    "requires_weapon_any": "[\"iron_bomb\"]"
    }
   },
   {
@@ -32843,8 +32965,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 52,
-   "bytes": 2546
+   "lines": 59,
+   "bytes": 2877
   },
   {
    "path": "tests/compliance_gate.py",
@@ -35055,6 +35177,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Round167 eyes: match HUD unit frame, wallet panels, buff chips and shield overlay before/after the hud_toolkit catalog sync, phone aspect. xvfb-run godot --resolution 2400x1080 \\ -s tests/round167_hud_shot.gd -- before"
+  },
+  {
+   "path": "tests/round168_services_skills_crafting_shot.gd",
+   "kind": "gd",
+   "lines": 61,
+   "bytes": 1882,
+   "functions": [
+    {
+     "name": "_snap",
+     "line": 10,
+     "args": "suffix: String, what: String",
+     "doc": "Round168 eyes: skills panel and backpack craft panel before/after the services/skills/crafting catalog sync, phone aspect. Leaderboard has no player surface of its own (arcade filing seam), so its top() readout prints beside the shots. xvfb-run godot --resolution 2400x1080 \\ -s tests/round168_servic"
+    },
+    {
+     "name": "_init",
+     "line": 19,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/services/leaderboard.gd",
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round168 eyes: skills panel and backpack craft panel before/after the services/skills/crafting catalog sync, phone aspect. Leaderboard has no player surface of its own (arcade filing seam), so its top() readout prints beside the shots. xvfb-run godot --resolution 2400x1080 \\ -s tests/round168_services_skills_crafting_shot.gd \\ -- before"
   },
   {
    "path": "tests/round16_gaps_shot.gd",
@@ -51432,6 +51582,50 @@
    "doc": "Round one hundred sixty-seven (Micheal 2026-12-29): Scavenger alignment slice seven. farm_paths, nemesis_toolkit, hud_toolkit re-sync byte-identical from the clean catalog; junk guards land, shipped behavior stays by caller adapter: farm shop/field dirt routes and stone bed ride the game adapter, nemesis terrain table and ally/reward resolvers ride NemesisAct5, HUD wallet/shield geometry exact with the full-height hard-blue overlay restored by main after every catalog update."
   },
   {
+   "path": "tests/test_overnight_round168_1219.gd",
+   "kind": "gd",
+   "lines": 377,
+   "bytes": 12767,
+   "functions": [
+    {
+     "name": "_manifest",
+     "line": 64,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 74,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 77,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/crafting/crafting.gd",
+    "res://addons/crafting/recipe.gd",
+    "res://addons/services/leaderboard.gd",
+    "res://addons/skills/skill.gd",
+    "res://addons/skills/skill_tree.gd",
+    "res://data/items/%s.tres",
+    "res://data/items/rope.tres",
+    "res://data/recipes/bomb.tres",
+    "res://data/recipes/cluster_bomb.tres",
+    "res://data/recipes/ironwood_bow.tres",
+    "res://data/recipes/sword.tres",
+    "res://data/weapons/bomb.tres",
+    "res://data/weapons/bow.tres",
+    "res://game/rival.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred sixty-eight (Micheal 2026-12-29): Scavenger alignment slice eight. services, skills, crafting shared .gd and README re-sync byte-identical from the clean catalog; junk guards land, shipped behavior stays: leaderboard seam and arcade filing, relic grant/revoke through the skill tree, tier crafting consumes the lower tier. Catalog-only achievement/achievements, skill_tree_ui, and crafting_ui/station omitted with exact manifest diverged-approved reasons, no dead UI for count."
+  },
+  {
    "path": "tests/test_overnight_round16_1219.gd",
    "kind": "gd",
    "lines": 243,
@@ -59133,7 +59327,7 @@
    "path": "tests/test_tier_consume.gd",
    "kind": "gd",
    "lines": 67,
-   "bytes": 2891,
+   "bytes": 2924,
    "functions": [
     {
      "name": "check",

@@ -10,11 +10,83 @@ const InventoryScript := preload("res://addons/inventory/inventory.gd")
 
 signal crafted(recipe: Resource)
 
+## Item refunded (x2) when a sling is replaced by a crafted secondary.
+## Injected data path (gap closure row 5); empty string disables it.
+var sling_refund_item_path := "res://data/items/rope.tres"
+
 func can_craft(recipe: Resource, bag: Node, body: Node = null) -> bool:
 	if recipe == null:
 		return false
 	if recipe.output == null and recipe.output_weapon == null:
 		return false
+	# A station recipe (oven, mill) is made by station.gd over time,
+	# never instantly from the bag.
+	if str(recipe.get("station")) != "":
+		return false
+	if not has_ingredients(recipe, bag, body):
+		return false
+	# A weapon is crafted once: a body that already has it cannot make
+	# another, or it would keep spending sticks and stones on daggers.
+	# A secondary weapon is owned in the secondary slot, not the list.
+	if recipe.output_weapon != null and body != null:
+		var abilities: Resource = body.get("abilities")
+		if abilities and recipe.output_weapon in abilities.weapons:
+			return false
+		if bool(recipe.output_weapon.get("secondary")):
+			var attacker: Node = body.get_node_or_null("Attacker")
+			if attacker != null and attacker.secondary_weapon == recipe.output_weapon:
+				return false
+	# An upgrade consumes a carried lower tier. The gate
+	# is primary-weapon only: an item or secondary recipe
+	# naming one refuses instead of passing it free.
+	if not required_weapon_ids(recipe).is_empty():
+		if recipe.output_weapon == null \
+				or bool(recipe.output_weapon.get("secondary")):
+			return false
+		if _required_weapon(recipe, body) == null:
+			return false
+	if recipe.output != null:
+		return _fits(recipe, bag)
+	return true
+
+## Weapon ids a recipe requires carried-and-consumed, normalized
+## to title slugs ("Stone Dagger" -> "stone_dagger"). Junk
+## entries (non-strings, blanks) are ignored; an all-junk list
+## is no gate. No name mapping table: the recipe names the slug
+## the weapon title actually makes.
+static func required_weapon_ids(recipe: Resource) -> Array:
+	var raw: Variant = recipe.get("requires_weapon_any")
+	var out := []
+	if raw is Array:
+		for entry in raw:
+			if entry is String:
+				var slug := _weapon_slug(entry)
+				if slug != "" and slug not in out:
+					out.append(slug)
+	return out
+
+
+static func _weapon_slug(text: String) -> String:
+	return text.strip_edges().to_lower() \
+		.replace(" ", "_").replace("-", "_")
+
+
+## The carried weapon an upgrade would consume, or null.
+static func _required_weapon(recipe: Resource,
+		body: Node) -> Resource:
+	var need := required_weapon_ids(recipe)
+	if need.is_empty() or body == null:
+		return null
+	var abilities: Resource = body.get("abilities")
+	if abilities == null:
+		return null
+	for w in abilities.weapons:
+		if w != null and _weapon_slug(str(w.get("title"))) in need:
+			return w
+	return null
+
+## Inputs, required tools and skill gate; shared with station.gd.
+static func has_ingredients(recipe: Resource, bag: Node, body: Node = null) -> bool:
 	for id in recipe.inputs:
 		if bag.count(id) < int(recipe.inputs[id]):
 			return false
@@ -34,34 +106,7 @@ func can_craft(recipe: Resource, bag: Node, body: Node = null) -> bool:
 		var gab: Resource = body.get("abilities") if body != null else null
 		if gab == null or not bool(gab.get(gate)):
 			return false
-	# A weapon is crafted once: a body that already has it cannot make
-	# another, or it would keep spending sticks and stones on daggers.
-	# A secondary weapon is owned in the secondary slot, not the list.
-	if recipe.output_weapon != null and body != null:
-		var abilities: Resource = body.get("abilities")
-		if abilities and recipe.output_weapon in abilities.weapons:
-			return false
-		if bool(recipe.output_weapon.get("secondary")):
-			var attacker: Node = body.get_node_or_null("Attacker")
-			if attacker != null and attacker.secondary_weapon == recipe.output_weapon:
-				return false
-	# Higher tier weapon: lower tier required, consumed on craft.
-	var need_weapon: Array = recipe.get("requires_weapon_any") if recipe.get("requires_weapon_any") != null else []
-	if not need_weapon.is_empty():
-		if body == null:
-			return false
-		var wab: Resource = body.get("abilities")
-		if wab == null or not wab.weapons.any(func(w):
-				return _weapon_id(str(w.title)) in need_weapon):
-			return false
-	if recipe.output != null:
-		return _fits(recipe, bag)
 	return true
-
-static func _weapon_id(title: String) -> String:
-	var id := title.to_lower().replace(" ", "_")
-	return {"hunting_bow": "bow", "iron_bomb": "bomb",
-		"mithril_rocket": "cluster_bomb"}.get(id, id)
 
 ## True when the output was made. False spends nothing.
 func craft(recipe: Resource, bag: Node, body: Node = null) -> bool:
@@ -81,7 +126,7 @@ func craft(recipe: Resource, bag: Node, body: Node = null) -> bool:
 					bag.add(spent[id], int(recipe.inputs[id]))
 				return false
 			if attacker.secondary_weapon != null and str(attacker.secondary_weapon.get("title")).to_lower().contains("sling"):
-				var rope_item: Resource = load("res://data/items/rope.tres")
+				var rope_item: Resource = load(sling_refund_item_path) if sling_refund_item_path != "" else null
 				if rope_item:
 					bag.add(rope_item, 2)
 			attacker.secondary_weapon = recipe.output_weapon
@@ -92,15 +137,16 @@ func craft(recipe: Resource, bag: Node, body: Node = null) -> bool:
 			for id in spent:
 				bag.add(spent[id], int(recipe.inputs[id]))
 			return false
-		# Consume the lower tier this upgrade required.
-		var need_weapon: Array = recipe.get("requires_weapon_any") if recipe.get("requires_weapon_any") != null else []
-		if not need_weapon.is_empty():
-			abilities.weapons = abilities.weapons.filter(func(w):
-				return _weapon_id(str(w.title)) not in need_weapon)
+		# Consume exactly one lower tier this upgrade
+		# required; a spare of the same tier stays carried.
+		var consumed := _required_weapon(recipe, body)
+		if consumed != null:
+			abilities.weapons.erase(consumed)
 		abilities.weapons.append(recipe.output_weapon)
-		var attacker2: Node = body.get_node_or_null("Attacker") if body != null else null
-		if attacker2 != null and attacker2.weapon != null and _weapon_id(str(attacker2.weapon.title)) in need_weapon:
-			attacker2.weapon = recipe.output_weapon
+		var attacker2: Node = body.get_node_or_null("Attacker")
+		if consumed != null and attacker2 != null \
+				and attacker2.get("weapon") == consumed:
+			attacker2.set("weapon", recipe.output_weapon)
 		crafted.emit(recipe)
 		return true
 	var left: int = bag.add(recipe.output, recipe.output_amount)

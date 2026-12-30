@@ -49,4 +49,11 @@
 # verified identical except .uid), checker
 # measured debt 32 to 29. Ratchet lowered to
 # the measured 29, may only fall from here.
-29
+# Round168 alignment slice eight: synced services,
+# skills, crafting shared files byte-identical from
+# clean b1d69a3, catalog-only achievement(s),
+# skill_tree_ui, crafting_ui/station omitted with
+# exact diverged-approved reasons, checker measured
+# debt 29 to 26. Ratchet lowered to the measured 26,
+# may only fall from here.
+26
