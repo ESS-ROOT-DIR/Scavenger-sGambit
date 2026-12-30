@@ -69,7 +69,7 @@ func _init() -> void:
 		m.ad_boost_until <= int(Time.get_unix_time_from_system()) + 1800,
 		m.ad_boost_until)
 	# Scoreboard persistence roundtrip through save dict.
-	var totals := ScoreboardToolkit.totals(m.last_scoreboard)
+	var totals := ScoreboardToolkit.new().totals(m.last_scoreboard)
 	check("last scoreboard cleaned and totals",
 		float(totals["player_damage"]) == 40.0
 		and float(totals["rival_damage"]) == 0.0
@@ -77,7 +77,7 @@ func _init() -> void:
 	var m2 = Meta.new()
 	m2.apply_parsed(m.to_dict())
 	check("last scoreboard survives save roundtrip",
-		ScoreboardToolkit.totals(m2.last_scoreboard) == totals,
+		ScoreboardToolkit.new().totals(m2.last_scoreboard) == totals,
 		m2.last_scoreboard)
 	m2.wipe(0, false)
 	check("new game wipe clears last scoreboard",

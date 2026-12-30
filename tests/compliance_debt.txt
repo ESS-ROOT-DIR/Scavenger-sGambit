@@ -36,4 +36,11 @@
 # generic would regress it), checker measured
 # debt 38 to 35. Ratchet lowered to the
 # measured 35, may only fall from here.
-35
+# Round166 alignment slice six: synced
+# pause_toolkit, scoreboard_toolkit,
+# premium_catalog byte-identical from clean
+# b1d69a3 (mirrors verified identical except
+# .uid), checker measured debt 35 to 32.
+# Ratchet lowered to the measured 32,
+# may only fall from here.
+32

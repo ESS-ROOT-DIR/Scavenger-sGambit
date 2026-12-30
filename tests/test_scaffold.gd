@@ -2243,7 +2243,7 @@ func _test_scoreboard_toolkit() -> void:
 	# no behavior change. Full pin in
 	# tests/test_scoreboard_toolkit.gd.
 	var toolkit = load(
-		"res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
+		"res://addons/scoreboard_toolkit/scoreboard_toolkit.gd").new()
 	var board := {"Act 1": {"rival_damage": 10.0,
 		"player_damage": 30.0, "healing": 5.0, "rival_kills": 1,
 		"rivals": {}}, "Act 2": {"rival_damage": 0.0,
@@ -2259,7 +2259,7 @@ func _test_scoreboard_toolkit() -> void:
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
 	check("scoreboard render lives in addon",
-		"ScoreboardToolkit.build(_panel_box" in main_text
+		"_scoreboard_toolkit.build(_panel_box" in main_text
 		and "func _score_label" not in main_text)
 
 func _test_hud_toolkit() -> void:
@@ -3400,8 +3400,11 @@ func _test_vex_bag_pause_armor_1219() -> void:
 		"res://addons/pause_toolkit/pause_toolkit.gd").new()
 	var labels: Array = []
 	for entry in pause_tk.pause_entries({
-			"resume": Callable(), "settings": Callable(),
-			"main_menu": Callable()}):
+			"resume": func() -> void: pass,
+			"settings": func() -> void: pass,
+			"main_menu": func() -> void: pass},
+			[{"label": "Settings", "key": "settings"}],
+			[{"label": "Main Menu", "key": "main_menu"}]):
 		labels.append(entry[0])
 	check("pause only three scaffold",
 		labels == ["Resume", "Settings", "Main Menu"], labels)

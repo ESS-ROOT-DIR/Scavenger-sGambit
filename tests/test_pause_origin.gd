@@ -38,7 +38,9 @@ func _init() -> void:
 	var entries: Array = tk.pause_entries({
 		"resume": func() -> void: fired.append("resume"),
 		"settings": func() -> void: fired.append("settings"),
-		"main_menu": func() -> void: fired.append("main_menu")})
+		"main_menu": func() -> void: fired.append("main_menu")},
+		[{"label": "Settings", "key": "settings"}],
+		[{"label": "Main Menu", "key": "main_menu"}])
 	var labels: Array = []
 	for entry in entries:
 		labels.append(entry[0])

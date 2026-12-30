@@ -72,26 +72,32 @@ func _init() -> void:
 	host.queue_free()
 
 	# Forced-choice panels cannot be user-replaced;
+	# round166: the list is caller data, shipped exact.
+	var forced := ["relic", "relic_affix", "relic_swap",
+		"relic_retain", "relic_upgrade", "gambit_relic",
+		"gambit_affix", "nemesis_choice",
+		"nemesis_premium", "summary", "confirm",
+		"prize", "loading"]
 	# ordinary panels still switch freely (QoL).
 	check("forced panels named, ordinary panels free",
-		PauseToolkit.is_forced("relic")
-		and PauseToolkit.is_forced("nemesis_choice")
-		and PauseToolkit.is_forced("summary")
-		and PauseToolkit.is_forced("gambit_relic")
-		and not PauseToolkit.is_forced("bag")
-		and not PauseToolkit.is_forced("craft")
-		and not PauseToolkit.is_forced("pause"))
+		PauseToolkit.is_forced("relic", forced)
+		and PauseToolkit.is_forced("nemesis_choice", forced)
+		and PauseToolkit.is_forced("summary", forced)
+		and PauseToolkit.is_forced("gambit_relic", forced)
+		and not PauseToolkit.is_forced("bag", forced)
+		and not PauseToolkit.is_forced("craft", forced)
+		and not PauseToolkit.is_forced("pause", forced))
 	check("forced panel refuses bag/pause replacement",
-		not PauseToolkit.can_user_replace("relic", true, "bag")
+		not PauseToolkit.can_user_replace("relic", true, "bag", forced)
 		and not PauseToolkit.can_user_replace(
-			"nemesis_choice", true, "pause")
+			"nemesis_choice", true, "pause", forced)
 		and not PauseToolkit.can_user_replace(
-			"summary", true, "skill"))
+			"summary", true, "skill", forced))
 	check("control: ordinary panels switch, hidden forced free",
-		PauseToolkit.can_user_replace("bag", true, "craft")
-		and PauseToolkit.can_user_replace("craft", true, "use")
-		and PauseToolkit.can_user_replace("relic", false, "bag")
-		and PauseToolkit.can_user_replace("", false, "pause"))
+		PauseToolkit.can_user_replace("bag", true, "craft", forced)
+		and PauseToolkit.can_user_replace("craft", true, "use", forced)
+		and PauseToolkit.can_user_replace("relic", false, "bag", forced)
+		and PauseToolkit.can_user_replace("", false, "pause", forced))
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
 	check("main toggles route through forced gate",

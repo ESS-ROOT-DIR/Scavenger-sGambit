@@ -42,6 +42,11 @@ const PcTerminal := preload("res://game/pc_terminal.gd")
 const Cartridges := preload("res://game/cartridges.gd")
 const PremiumCatalog := preload(
 	"res://addons/premium_catalog/premium_catalog.gd")
+## Round166 caller adapters: catalog kits are instances
+## with shipped defaults (prices, placements, board
+## words exact); meta owns one of each.
+var _premium_catalog := PremiumCatalog.new()
+var _scoreboard_toolkit := ScoreboardToolkit.new()
 
 const UNLOCKS := {
 	"supply_cache": {"feat_tier": -1, "title": "Supply Cache", "cost": 360,
@@ -513,8 +518,9 @@ static func _parse_quiet(body: String) -> Variant:
 	return json.data
 
 static func active_path() -> String:
-	var registry := PremiumCatalog.load_registry()
-	return PremiumCatalog.profile_path(int(registry["active"]))
+	var premium := PremiumCatalog.new()
+	var registry := premium.load_registry()
+	return premium.profile_path(int(registry["active"]))
 
 func load_meta(path: String = "") -> void:
 	if path == "": path = active_path()
@@ -761,9 +767,9 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 				earned_relic_affixes[str(cid)] = by_id
 	gold = clampi(_int(parsed.get("gold", 0), 0), 0, 999999999)
 	gems = clampi(_int(parsed.get("gems", 0), 0), 0, 999999999)
-	premium_decorations = PremiumCatalog.clean_decorations(
+	premium_decorations = _premium_catalog.clean_decorations(
 		parsed.get("premium_decorations", []))
-	premium_decor_placements = PremiumCatalog.clean_placements(
+	premium_decor_placements = _premium_catalog.clean_placements(
 		parsed.get("premium_decor_placements", {}))
 	premium_decor_locked = bool(parsed.get(
 		"premium_decor_locked", true))
@@ -1050,7 +1056,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	collected = MiniQuests.clean_collected(parsed.get("collected", {}))
 	mini_quests_claimed = MiniQuests.clean_claimed(parsed.get("mini_quests_claimed", []))
 	final_gift_claimed = bool(parsed.get("final_gift_claimed", false))
-	last_scoreboard = ScoreboardToolkit.clean(parsed.get("last_scoreboard", {}))
+	last_scoreboard = _scoreboard_toolkit.clean(parsed.get("last_scoreboard", {}))
 	water_can = clampi(_int(parsed.get("water_can", 0), 0), 0, water_can_capacity())
 	embers = maxi(_int(parsed.get("embers", 0), 0), 0)
 	fertilizer = maxi(_int(parsed.get("fertilizer", 0), 0), 0)
@@ -2212,10 +2218,10 @@ func apply_endless_morning(reward: String, day: int) -> String:
 			var week := week_key_now()
 			if endless_cosmetic_week != week:
 				endless_cosmetic_week = week
-				for id in PremiumCatalog.DECOR_ORDER:
+				for id in _premium_catalog.decor_order:
 					if id not in premium_decorations:
 						premium_decorations.append(id)
-						line = "Day %d: %s for the farm." % [day, str(PremiumCatalog.DECORATIONS[id]["title"])]
+						line = "Day %d: %s for the farm." % [day, str(_premium_catalog.decorations[id]["title"])]
 						break
 				if line == "":
 					wolf_fur += 2

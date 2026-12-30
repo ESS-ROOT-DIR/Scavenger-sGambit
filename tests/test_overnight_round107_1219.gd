@@ -13,7 +13,7 @@ func _init() -> void:
 func _run() -> void:
 	root.size = Vector2i(2400, 1080)
 	var Catalog = load(
-		"res://addons/premium_catalog/premium_catalog.gd")
+		"res://addons/premium_catalog/premium_catalog.gd").new()
 	# Placement clean: known ids only, rim clamped, yaw wrapped.
 	var clean: Dictionary = Catalog.clean_placements({
 		"stone_lantern": {"x": 99.0, "z": -99.0, "yaw": 9.0},

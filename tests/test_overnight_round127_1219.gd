@@ -39,10 +39,11 @@ func _init() -> void:
 	check("claim pays exactly 63 premium",
 		bool(outcome.get("ok", false)) and m.gems == 800,
 		[outcome, m.gems])
+	var premium = PremiumCatalog.new()
 	var registry := {"extra_slots": 0, "active": 0}
 	var prices: Array = []
-	for i in PremiumCatalog.MAX_EXTRA_PROFILE_SLOTS:
-		var bought: Dictionary = PremiumCatalog.buy_profile_slot(
+	for i in premium.max_extra_profile_slots:
+		var bought: Dictionary = premium.buy_profile_slot(
 			registry, m.gems)
 		check("extra slot %d buys" % (i + 1),
 			bool(bought.get("ok", false)), bought)
@@ -53,9 +54,9 @@ func _init() -> void:
 		prices == [150, 250, 400] and m.gems == 0,
 		[prices, m.gems])
 	check("four profiles total, fourth slot refused",
-		PremiumCatalog.profile_capacity(
+		premium.profile_capacity(
 			int(registry["extra_slots"])) == 4
-		and PremiumCatalog.profile_slot_price(
+		and premium.profile_slot_price(
 			int(registry["extra_slots"])) == -1, registry)
 	print("passes: ", passes, " failures: ", failures)
 	quit(1 if failures > 0 else 0)

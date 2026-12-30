@@ -44,21 +44,26 @@ func texts(box: Node) -> Array:
 
 func _init() -> void:
 	var board := fixture()
+	# Round166: catalog kit instance, portrait template
+	# is caller config at the shipped default.
+	var kit = Toolkit.new()
+	kit.icon_path_template = \
+		"res://assets/icons/portrait_%s.png"
 	# Pure sums the panel renders.
-	var totals: Dictionary = Toolkit.totals(board)
+	var totals: Dictionary = kit.totals(board)
 	check("totals sum live and zero acts",
 		float(totals["rival_damage"]) == 240.0
 		and float(totals["player_damage"]) == 1033.0
 		and float(totals["healing"]) == 192.0
 		and int(totals["rival_kills"]) == 4, totals)
 	check("row_live zero act dead, live act live",
-		not Toolkit.row_live(board["Act 2"])
-		and Toolkit.row_live(board["Act 1"])
-		and not Toolkit.row_live({}))
+		not kit.row_live(board["Act 2"])
+		and kit.row_live(board["Act 1"])
+		and not kit.row_live({}))
 	# Render: header, live acts, person-only rival, TOTAL.
 	var box := VBoxContainer.new()
 	root.add_child(box)
-	Toolkit.build(box, board, "Atlas",
+	kit.build(box, board, "Atlas",
 		func(arch: String) -> void: tapped.append(arch),
 		func(arch: String) -> Dictionary:
 			return {"name": "Roster" + arch, "title": "Zephyr"})
@@ -82,14 +87,14 @@ func _init() -> void:
 	# Missing hooks safe: recorded name/title still render.
 	var bare := VBoxContainer.new()
 	root.add_child(bare)
-	Toolkit.build(bare, board, "Atlas", Callable(), Callable())
+	kit.build(bare, board, "Atlas", Callable(), Callable())
 	check("missing hooks render recorded rows",
 		texts(bare).has("    Vex  ›")
 		and texts(bare).has("TOTAL"), texts(bare))
 	# Empty board: header + column titles, no TOTAL.
 	var empty := VBoxContainer.new()
 	root.add_child(empty)
-	Toolkit.build(empty, {}, "Atlas", Callable(), Callable())
+	kit.build(empty, {}, "Atlas", Callable(), Callable())
 	check("empty board header only",
 		texts(empty).has("SCOREBOARD · You, Atlas")
 		and not texts(empty).has("TOTAL"), texts(empty))
@@ -97,7 +102,7 @@ func _init() -> void:
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
 	check("main dispatches, addon owns render",
-		"ScoreboardToolkit.build(_panel_box" in main_text
+		"_scoreboard_toolkit.build(_panel_box" in main_text
 		and "func _score_label" not in main_text
 		and "func _score_icon" not in main_text)
 	print("failures: ", failures)

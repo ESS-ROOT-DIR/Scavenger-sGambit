@@ -165,6 +165,9 @@ const RelicSynergy := preload("res://game/relic_synergy.gd")
 const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
 const PremiumCatalog := preload(
 	"res://addons/premium_catalog/premium_catalog.gd")
+## Round166: catalog premium kit instance, shipped
+## decoration prices/placements/rim/slot defaults exact.
+var _premium_catalog := PremiumCatalog.new()
 const PremiumDecorations := preload(
 	"res://addons/premium_decorations/premium_decorations.gd")
 const Fishing := preload("res://game/fishing.gd")
@@ -914,12 +917,12 @@ func _build_premium_decorations() -> void:
 	root.name = "PremiumDecorations"
 	add_child(root)
 	for id in meta.premium_decorations:
-		if id not in PremiumCatalog.DECOR_ORDER:
+		if id not in _premium_catalog.decor_order:
 			continue
 		var prop: Node3D = PremiumDecorations.build(str(id))
 		root.add_child(prop)
 		decor_nodes[id] = prop
-		var place: Dictionary = PremiumCatalog.placement_for(
+		var place: Dictionary = _premium_catalog.placement_for(
 			str(id), meta.premium_decor_placements)
 		_decor_place(str(id),
 			Vector2(float(place["x"]), float(place["z"])),
@@ -956,10 +959,10 @@ func _decor_place(id: String, at: Vector2, yaw: float,
 	var node: Node3D = decor_nodes.get(id)
 	if node == null:
 		return
-	at.x = clampf(at.x, -PremiumCatalog.PLACEMENT_RIM,
-		PremiumCatalog.PLACEMENT_RIM)
-	at.y = clampf(at.y, -PremiumCatalog.PLACEMENT_RIM,
-		PremiumCatalog.PLACEMENT_RIM)
+	at.x = clampf(at.x, -_premium_catalog.placement_rim,
+		_premium_catalog.placement_rim)
+	at.y = clampf(at.y, -_premium_catalog.placement_rim,
+		_premium_catalog.placement_rim)
 	yaw = wrapf(yaw, -PI, PI)
 	node.position = Vector3(at.x, _decor_base_y(at), at.y)
 	node.rotation.y = yaw
@@ -1011,7 +1014,7 @@ func _decor_pick_at(screen: Vector2) -> bool:
 		return false
 	if meta.premium_decor_locked:
 		_say("%s is locked. Unlock decorations in your house to move it."
-			% str(PremiumCatalog.DECORATIONS[best]["title"]))
+			% str(_premium_catalog.decorations[best]["title"]))
 		return true ## claim the finger, move nothing
 	decor_selected = best
 	_decor_dragging = true
@@ -1020,11 +1023,10 @@ func _decor_pick_at(screen: Vector2) -> bool:
 		- Vector2(node2.position.x, node2.position.z)
 	_decor_ring_follow()
 	if _decor_bar:
-		_decor_bar_name.text = str(PremiumCatalog
-			.DECORATIONS[best]["title"])
+		_decor_bar_name.text = str(_premium_catalog.decorations[best]["title"])
 		_decor_bar.visible = true
 	_say("%s: drag it where you want, turn it, Done."
-		% str(PremiumCatalog.DECORATIONS[best]["title"]))
+		% str(_premium_catalog.decorations[best]["title"]))
 	return true
 
 func _decor_ground_at(screen: Vector2) -> Vector2:
@@ -1043,10 +1045,10 @@ func _decor_ground_at(screen: Vector2) -> Vector2:
 			return fallback
 		var hit := origin + dir * t
 		at = Vector2(clampf(hit.x,
-			-PremiumCatalog.PLACEMENT_RIM,
-			PremiumCatalog.PLACEMENT_RIM),
-			clampf(hit.z, -PremiumCatalog.PLACEMENT_RIM,
-				PremiumCatalog.PLACEMENT_RIM))
+			-_premium_catalog.placement_rim,
+			_premium_catalog.placement_rim),
+			clampf(hit.z, -_premium_catalog.placement_rim,
+				_premium_catalog.placement_rim))
 		y = _decor_base_y(at)
 	return at
 
@@ -1071,7 +1073,7 @@ func _decor_drop() -> void:
 		Vector2(node.position.x, node.position.z),
 		node.rotation.y, true)
 	_say("%s placed. Turn it or tap Done."
-		% str(PremiumCatalog.DECORATIONS[decor_selected]
+		% str(_premium_catalog.decorations[decor_selected]
 			["title"]))
 
 func _decor_rotate(degrees: float) -> void:
@@ -5081,7 +5083,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			_say("Spice yours (%d). Elixirs at the cauldron." % int(meta.crop_stock["spice"])))
 		vbox.add_child(spice_b)
 		vbox.add_child(_shop_section("◆ Premium — decorations and profile slots"))
-		for row in PremiumCatalog.decoration_rows(meta.premium_decorations, meta.gems):
+		for row in _premium_catalog.decoration_rows(meta.premium_decorations, meta.gems):
 			var decor_b := Button.new()
 			var decor_id := str(row["id"])
 			decor_b.name = "PremiumDecorButton_" + decor_id
@@ -5089,7 +5091,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				"owned on your farm" if bool(row["owned"]) else "%d premium · %s" % [int(row["price"]), str(row["desc"])]]
 			_ready_light(decor_b, bool(row["owned"]) or bool(row["can_buy"]))
 			decor_b.pressed.connect(func() -> void:
-				var bought: Dictionary = PremiumCatalog.buy_decoration(decor_id, meta.premium_decorations, meta.gems)
+				var bought: Dictionary = _premium_catalog.buy_decoration(decor_id, meta.premium_decorations, meta.gems)
 				if not bool(bought.get("ok", false)):
 					_say("Already on your farm." if str(bought.get("reason", "")) == "owned" else "Need %d premium (have %d)." % [int(bought.get("price", 0)), meta.gems])
 					return
@@ -5098,20 +5100,20 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				meta.save_meta()
 				_build_premium_decorations()
 				_show_bag("shop", true)
-				_say(("%s yours. Unlock decorations in your house to move it." if meta.premium_decor_locked else "%s yours. Touch it to move and turn it.") % str(PremiumCatalog.DECORATIONS[decor_id]["title"])))
+				_say(("%s yours. Unlock decorations in your house to move it." if meta.premium_decor_locked else "%s yours. Touch it to move and turn it.") % str(_premium_catalog.decorations[decor_id]["title"])))
 			vbox.add_child(decor_b)
-		var registry := PremiumCatalog.load_registry()
-		var slot_price := PremiumCatalog.profile_slot_price(int(registry["extra_slots"]))
+		var registry := _premium_catalog.load_registry()
+		var slot_price := _premium_catalog.profile_slot_price(int(registry["extra_slots"]))
 		var slot_b := Button.new()
 		slot_b.name = "PremiumProfileSlotButton"
-		slot_b.text = "👤 Extra save/profile slot — %s" % ("max %d profiles" % PremiumCatalog.profile_capacity(int(registry["extra_slots"])) if slot_price < 0 else "%d premium · profiles %d/%d" % [slot_price, PremiumCatalog.profile_capacity(int(registry["extra_slots"])), PremiumCatalog.profile_capacity(PremiumCatalog.MAX_EXTRA_PROFILE_SLOTS)])
+		slot_b.text = "👤 Extra save/profile slot — %s" % ("max %d profiles" % _premium_catalog.profile_capacity(int(registry["extra_slots"])) if slot_price < 0 else "%d premium · profiles %d/%d" % [slot_price, _premium_catalog.profile_capacity(int(registry["extra_slots"])), _premium_catalog.profile_capacity(_premium_catalog.max_extra_profile_slots)])
 		_ready_light(slot_b, slot_price >= 0 and meta.gems >= slot_price)
 		slot_b.pressed.connect(func() -> void:
-			var bought: Dictionary = PremiumCatalog.buy_profile_slot(PremiumCatalog.load_registry(), meta.gems)
+			var bought: Dictionary = _premium_catalog.buy_profile_slot(_premium_catalog.load_registry(), meta.gems)
 			if not bool(bought.get("ok", false)):
 				_say("Profile slots maxed." if str(bought.get("reason", "")) == "max_slots" else "Need %d premium (have %d)." % [int(bought.get("price", 0)), meta.gems])
 				return
-			if not PremiumCatalog.save_registry(bought["registry"]):
+			if not _premium_catalog.save_registry(bought["registry"]):
 				_say("Could not save the new profile slot. Nothing spent.")
 				return
 			meta.gems = int(bought["gems_after"])

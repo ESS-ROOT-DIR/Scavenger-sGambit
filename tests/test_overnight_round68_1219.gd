@@ -5,7 +5,9 @@ extends SceneTree
 ## slots as premium catalog sinks.
 const Gear := preload("res://game/fishing_gear.gd")
 const Selection := preload("res://game/fishing_selection.gd")
-const Catalog := preload("res://addons/premium_catalog/premium_catalog.gd")
+const PremiumCatalog := preload("res://addons/premium_catalog/premium_catalog.gd")
+## Round166: catalog kit instance, shipped defaults.
+var Catalog = PremiumCatalog.new()
 const Meta := preload("res://game/meta.gd")
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
@@ -20,7 +22,7 @@ func _init() -> void:
 	var bought: Dictionary = sel.buy_rod("reed", {"gold": 2000, "gems": 30, "embers": 99}, false)
 	check("rod spends gold premium", bought["ok"] and bought["wallet_after"]["gold"] == 1000 and bought["wallet_after"]["gems"] == 5)
 	check("rod embers untouched", bought["wallet_after"]["embers"] == 99)
-	check("catalog decorations", Catalog.DECOR_ORDER.size() == 6)
+	check("catalog decorations", Catalog.decor_order.size() == 6)
 	var decor: Dictionary = Catalog.buy_decoration("stone_lantern", [], 50)
 	check("decoration buy", decor["ok"] and decor["gems_after"] == 0 and "stone_lantern" in decor["owned"])
 	check("decoration owned refuse", not Catalog.buy_decoration("stone_lantern", decor["owned"], 999)["ok"])
@@ -46,6 +48,7 @@ func _init() -> void:
 	farm.meta.can_tier = 0
 	farm.meta.hoe_tier = 0
 	farm.meta.premium_decorations = ["stone_lantern"]
+	farm.meta.shop_unlocked = true # round131 shop toggle staging
 	farm._build_premium_decorations()
 	farm._show_bag("shop", true)
 	for i in 5: await process_frame

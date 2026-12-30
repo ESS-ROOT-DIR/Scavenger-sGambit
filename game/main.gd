@@ -22,6 +22,7 @@ const ControlsPanel := preload("res://game/controls_panel.gd")
 const TouchConfig := preload("res://game/touch_controls_config.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
 const PauseToolkit := preload("res://addons/pause_toolkit/pause_toolkit.gd")
+const SettingsUI := preload("res://addons/save/settings_ui.gd")
 const FatScrollbar := preload(
 	"res://addons/fat_scrollbar/fat_scrollbar.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
@@ -557,6 +558,24 @@ var _settings_res: Resource
 ## Pause/settings contract (origin return, settings parity,
 ## pause entries) lives in the toolkit addon, not here.
 var _pause_toolkit := PauseToolkit.new()
+## Forced-choice panels (round166 caller adapter): the
+## catalog pause kit takes the list as caller data. A
+## choice the run is waiting on must never be replaced
+## by a user toggle, or its continuation is lost.
+const FORCED_PANELS := ["relic", "relic_affix",
+	"relic_swap", "relic_retain", "relic_upgrade",
+	"gambit_relic", "gambit_affix", "nemesis_choice",
+	"nemesis_premium", "summary", "confirm", "prize",
+	"loading"]
+## Scoreboard kit instance (round166): portrait icons
+## are caller config, shipped template exact.
+var _scoreboard_toolkit := _make_scoreboard_toolkit()
+
+func _make_scoreboard_toolkit() -> RefCounted:
+	var board = ScoreboardToolkit.new()
+	board.icon_path_template = \
+		"res://assets/icons/portrait_%s.png"
+	return board
 ## Nemesis Act 5 contract (arena identity, terrain profiles,
 ## one-claim premium) lives in the toolkit addon, not here.
 var _nemesis_toolkit := NemesisToolkit.new()
@@ -906,7 +925,7 @@ func _notification(what: int) -> void:
 		elif _panel != null and _panel.visible \
 				and _panel_id not in ["pause", "loading"] \
 				and PauseToolkit.can_user_replace(
-					_panel_id, true, "back"):
+					_panel_id, true, "back", FORCED_PANELS):
 			if _panel_scroll != null:
 				_panel_scroll_by_id[_panel_id] = \
 					_panel_scroll.scroll_vertical
@@ -1246,7 +1265,9 @@ func _ready() -> void:
 	var cd_row := CooldownSettingsRow.new()
 	cd_row.bind(load("res://game/cooldown_config.gd").load_config())
 	cd_row.changed.connect(func(cfg): cfg.save(); cfg.apply_to(_touch))
-	_pause_toolkit.build_settings_ui(layer, _settings_res,
+	var settings_ui := SettingsUI.new()
+	_pause_toolkit.build_settings_ui(layer, settings_ui,
+		_settings_res,
 		func() -> void: _settings_res.apply(); _apply_live_settings(),
 		_return_to_origin,
 		func() -> void: _bindings_ui.open(),
@@ -7134,7 +7155,7 @@ func _bag_lines() -> Array[String]:
 func _toggle_craft_panel() -> void:
 	# Forced-choice panels are never user-replaced.
 	if not PauseToolkit.can_user_replace(_panel_id,
-			_panel != null and _panel.visible, "craft"):
+			_panel != null and _panel.visible, "craft", FORCED_PANELS):
 		return
 	if _panel.visible and _panel_id == "craft":
 		_pause_toolkit.origin = ""
@@ -7207,7 +7228,7 @@ func _show_relic_detail(relic_id: String) -> void:
 func _toggle_skill_panel() -> void:
 	# Forced-choice panels are never user-replaced.
 	if not PauseToolkit.can_user_replace(_panel_id,
-			_panel != null and _panel.visible, "skill"):
+			_panel != null and _panel.visible, "skill", FORCED_PANELS):
 		return
 	if _panel.visible and _panel_id == "skill":
 		_pause_toolkit.origin = ""
@@ -7307,7 +7328,7 @@ func _toggle_pause_panel() -> void:
 	# Esc / Android back / pause button must never
 	# replace a forced choice (relic draft, nemesis).
 	if not PauseToolkit.can_user_replace(_panel_id,
-			_panel != null and _panel.visible, "pause"):
+			_panel != null and _panel.visible, "pause", FORCED_PANELS):
 		return
 	if _panel.visible and _panel_id == "pause":
 		_resume_from_pause()
@@ -7327,7 +7348,9 @@ func _show_pause_panel() -> void:
 				_panel.visible = false
 				_panel_id = ""
 				get_tree().paused = false
-				get_tree().change_scene_to_file("res://game/hub.tscn")}):
+				get_tree().change_scene_to_file("res://game/hub.tscn")},
+			[{"label": "Settings", "key": "settings"}],
+			[{"label": "Main Menu", "key": "main_menu"}]):
 		_panel_button(str(entry[0]), true, entry[1])
 
 ## Resume only hides the panel: _process flips tree.paused
@@ -7624,7 +7647,7 @@ func _use_loadout(kind: String) -> void:
 func _toggle_bag_panel() -> void:
 	# Forced-choice panels are never user-replaced.
 	if not PauseToolkit.can_user_replace(_panel_id,
-			_panel != null and _panel.visible, "bag"):
+			_panel != null and _panel.visible, "bag", FORCED_PANELS):
 		return
 	if _panel.visible and _panel_id == "bag":
 		_pause_toolkit.origin = ""
@@ -7644,7 +7667,7 @@ func _toggle_bag_panel() -> void:
 ## staying alive longer. Ready light green exactly
 ## when buyable now.
 func _endless_shop_refresh() -> void:
-	var origin := _pause_toolkit.origin
+	var origin: String = str(_pause_toolkit.origin)
 	_toggle_use_panel()
 	_pause_toolkit.origin = origin
 	_toggle_use_panel()
@@ -7815,7 +7838,7 @@ func _endless_leave_run() -> void:
 func _toggle_use_panel() -> void:
 	# Forced-choice panels are never user-replaced.
 	if not PauseToolkit.can_user_replace(_panel_id,
-			_panel != null and _panel.visible, "use"):
+			_panel != null and _panel.visible, "use", FORCED_PANELS):
 		return
 	if _panel.visible and _panel_id == "use":
 		_pause_toolkit.origin = ""
@@ -7922,7 +7945,7 @@ func _forge_legendary(class_id: String, slot: String) -> void:
 	# forged row stayed lit and siblings kept
 	# pre-spend affordability. Same origin-preserving
 	# rebuild as _buy_unlock.
-	var origin := _pause_toolkit.origin
+	var origin: String = str(_pause_toolkit.origin)
 	_toggle_use_panel()
 	_pause_toolkit.origin = origin
 	_toggle_use_panel()
@@ -8359,7 +8382,7 @@ func _buy_unlock(id: String) -> void:
 		reveal.finished.connect(reveal.queue_free)
 		_show_toast("Unlocked %s" % Meta.UNLOCKS[id]["title"])
 		_recompute_stats(false)
-	var origin := _pause_toolkit.origin
+	var origin: String = str(_pause_toolkit.origin)
 	_toggle_use_panel()
 	_pause_toolkit.origin = origin
 	_toggle_use_panel()
@@ -12952,12 +12975,12 @@ func _on_player_died() -> void:
 ## Scoreboard panel lives in the scoreboard toolkit addon
 ## (modular chunk 1); main only dispatches data + hooks.
 func _scoreboard_totals() -> Dictionary:
-	return ScoreboardToolkit.totals(_scoreboard)
+	return _scoreboard_toolkit.totals(_scoreboard)
 
 func _add_scoreboard() -> void:
 	var player_title := str(CLASSES.get(_class_id, {}).get(
 		"title", _class_id))
-	ScoreboardToolkit.build(_panel_box, _scoreboard,
+	_scoreboard_toolkit.build(_panel_box, _scoreboard,
 		player_title, _show_rival_card,
 		func(archetype: String) -> Dictionary:
 			return RivalRoster.entry_for(archetype))
@@ -13077,7 +13100,7 @@ func _end_run(victory: bool) -> void:
 		_collect_all_xp_orbs()
 		_settle_relic_xp()
 	_meta.mark_run_ended()
-	_meta.last_scoreboard = ScoreboardToolkit.clean(_scoreboard)
+	_meta.last_scoreboard = _scoreboard_toolkit.clean(_scoreboard)
 	_meta.save_meta() # lifetime class stats + last board ride along
 	# Earned relics are kept, period: death and
 	# incomplete Act 4 delete nothing.

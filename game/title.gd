@@ -15,6 +15,9 @@ const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
 const PremiumCatalog := preload(
 	"res://addons/premium_catalog/premium_catalog.gd")
+## Round166: catalog premium kit instance, shipped
+## slot prices/capacity defaults exact.
+var _premium_catalog := PremiumCatalog.new()
 const DevNews := preload(
 	"res://addons/dev_news/dev_news.gd")
 
@@ -120,8 +123,8 @@ func _ready() -> void:
 		get_tree().change_scene_to_file(
 			"res://game/settings.tscn"))
 	box.add_child(settings_button)
-	var registry := PremiumCatalog.load_registry()
-	var capacity := PremiumCatalog.profile_capacity(int(registry["extra_slots"]))
+	var registry := _premium_catalog.load_registry()
+	var capacity := _premium_catalog.profile_capacity(int(registry["extra_slots"]))
 	if capacity > 1:
 		var profiles := HBoxContainer.new()
 		profiles.name = "ProfileSlots"
@@ -137,9 +140,9 @@ func _ready() -> void:
 				3 if active else 2)
 			var picked := slot
 			profile_b.pressed.connect(func() -> void:
-				var next := PremiumCatalog.load_registry()
+				var next := _premium_catalog.load_registry()
 				next["active"] = picked
-				PremiumCatalog.save_registry(next)
+				_premium_catalog.save_registry(next)
 				get_tree().reload_current_scene())
 			profiles.add_child(profile_b)
 		box.add_child(profiles)

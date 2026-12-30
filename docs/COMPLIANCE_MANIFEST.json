@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round165 alignment slice five 2026-12-29",
+  "audited": "round166 alignment slice six 2026-12-29",
   "addons": {
     "ai": {
       "status": "diverged-debt",
@@ -219,9 +219,9 @@
       "vendored_from": "b1d69a3"
     },
     "pause_toolkit": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round166 alignment slice six; junk guards only, catalog genericized forced list/settings control/entry rows to caller data so main supplies shipped FORCED_PANELS exact, real SettingsUI, Settings subpanel and Main Menu exit rows, pause only Resume/Settings/Main Menu",
+      "vendored_from": "b1d69a3"
     },
     "player_autos_toolkit": {
       "status": "game-only",
@@ -229,9 +229,9 @@
       "vendored_from": ""
     },
     "premium_catalog": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round166 alignment slice six; junk guards only, shipped decoration prices 50/90/140/200/275/350, slot prices 150/250/400 capacity 4, placements/rim/registry defaults exact, bundle and mailbox grants untouched in meta/mailbox",
+      "vendored_from": "b1d69a3"
     },
     "premium_decorations": {
       "status": "game-only",
@@ -289,9 +289,9 @@
       "vendored_from": ""
     },
     "scoreboard_toolkit": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round166 alignment slice six; junk guards only, shipped headings/colors/words defaults exact, portrait icon template caller config supplied by main at shipped path, numbers/kill credit/rival rows pinned exact",
+      "vendored_from": "b1d69a3"
     },
     "services": {
       "status": "diverged-debt",
