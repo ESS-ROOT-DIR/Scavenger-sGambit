@@ -1,27 +1,37 @@
-# Cooking Stations Toolkit
+# cooking_stations
 
-Grill, tiki cauldron, and brick oven in an arc under a
-grass-roof tiki hut way back on the farm, separate from
-the house, sitting logs in front and torches at the
-edges (Micheal 2026-12-19). Action stations:
-walk up, the prompt names the station, Action opens its
-recipes. Elixirs bubble in the cauldron, bread and meals
-bake in the brick oven, fish grills on the grill.
+A cooking yard: grill, cauldron, and brick oven in an
+arc under a grass-roof hut, sitting logs in front,
+torches at the edges. Caller owns panels and economy;
+this owns placement, looks, kind routing, and idle fire.
 
-Recipes are ungated by the forge/furnace. A new player
-who checks the farm out after a match or three gets to
-work with herbs, berries, bread, Chub, and swift mint.
-The forge stays the forge; cooking lives at the tiki hut.
+- `positions(yard_at, facing_dir)` gives station spots;
+  `nearest(at, spots)` and `prompt_for(id)` drive the
+  Action prompt; `station_for_kind(kind)` routes recipe
+  kinds through the caller `kind_to_station` table with
+  a `default_station` fallback, never uncookable.
+- `build(parent, spots, facing_yaw, ground_y)` builds
+  stations plus hut and returns refs; `animate(refs, t)`
+  runs flame flicker, brew bubbles, and fire lights.
+- Titles, icons, spread, arc, and range are caller vars.
+  Set `material_fn(kind, color, scale)` for textured
+  materials; unwired, plain albedo stands in.
 
-Policy and visuals live here: station spots from the yard
-anchor and facing, nearest-station lookup, recipe
-kind routing, builders, and idle fire/bubble animation.
-The caller owns panels, stock, and economy. No autoload,
-no reach into game data.
+Install: copy the folder, one preload line.
+Tested by `tests/test_cooking_stations.gd`.
 
-Install: one preload line in the caller.
+Round 113: kinds, stations and spot keys normalize
+(padded/StringName match clean), junk titles/refs/
+ground hooks read defaults, NaN/INF/huge spread,
+range and positions cap finite.
 
-```gdscript
-const CookingStations := preload(
-	"res://addons/cooking_stations/cooking_stations.gd")
-```
+Round 144: cooking junk values are inert
+(Variant entry points and caller vars,
+bool/string is not spread/range/time, junk
+tables/colors read shipped, Vector3/int
+spots land, wrong-arity hooks inert).
+
+Round 183: cooking junk second pass is inert
+(string/container spread/range/yaw/time land,
+wrapped kind/tables/parent/spots/hooks land,
+vector/color shapes land, junk shipped).

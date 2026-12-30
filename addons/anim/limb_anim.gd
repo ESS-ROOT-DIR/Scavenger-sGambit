@@ -8,7 +8,8 @@ const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 ## only: hit timing stays with the Attacker. Front is -z; a
 ## positive x rotation swings a hanging limb forward.
 
-const HeldWeapon := preload("res://addons/held_weapon/held_weapon.gd")
+const HeldWeaponAdapter := preload(
+	"res://game/held_weapon_adapter.gd")
 const ATTACK_TIME := 0.3
 ## One shared table: a dict literal here allocated per body
 ## per frame (creature cost slice).
@@ -23,7 +24,7 @@ var _phase := 0.0
 var _attack := 1.0
 var _style := "punch"
 var _left := false
-var held = HeldWeapon.new()
+var held = HeldWeaponAdapter.make()
 var _attack_time := ATTACK_TIME
 var _flinch := 0.0
 var _flinch_pitch := 0.0
@@ -251,7 +252,7 @@ func reset_pose() -> void:
 
 func play(weapon: Resource) -> void:
 	var title: Variant = weapon.get("title") if weapon else ""
-	_style = HeldWeapon.style_for(
+	_style = HeldWeaponAdapter.style_for(
 		title if title is String else "")
 	_attack = 0.0
 	var cd: Variant = weapon.get("cooldown") if weapon else null

@@ -454,7 +454,7 @@ func _init() -> void:
 		and Main.dagger_armor_pen("climber",
 			"Mithril Double Daggers") == 0.0)
 	var Held := load(
-		"res://addons/held_weapon/held_weapon.gd")
+		"res://game/held_weapon_adapter.gd")
 	check("double daggers cd025 alternate stone iron 010",
 		load("res://data/weapons/mithril_double_daggers.tres").cooldown == 0.25
 		and load("res://data/weapons/stone_dagger.tres").cooldown == 0.10

@@ -1,92 +1,530 @@
+class_name CookingStationsToolkit
 extends RefCounted
-## Tiki cooking yard (Micheal 2026-12-19): a grill, a
-## tiki cauldron for elixirs, and a brick oven for
-## meals under a grass-roof tiki hut way back on the
-## farm, separate from the house, sitting logs in
-## front and torches at the edges. Action stations.
-## Recipes are NOT gated by
-## the forge/furnace: a new scavenger who checks the
-## farm out gets to work with herbs, berries, bread,
-## Chub and swift mint from day one. The forge stays
-## the forge (rods, iron work); cooking lives here.
+## Cooking yard: a grill, a cauldron, and a brick
+## oven in an arc under a grass-roof hut, sitting
+## logs in front, torches at the edges. Action
+## stations; recipes are not gated by any forge,
+## cooking lives here from day one.
 ##
-## Caller owns panels and economy. This module owns
-## where the stations stand, what they look like, which
-## station a recipe kind belongs to, and the fire/bubble
-## idle animation. One preload line installs it.
+## Caller owns panels and economy. This module
+## owns where the stations stand, what they look
+## like, which station a recipe kind belongs to,
+## and the fire/bubble idle animation. Titles,
+## icons, kind routing, spread, and range are
+## caller vars with shipped defaults.
+## Install: one preload line; delete to uninstall.
+## Kinds/stations/keys normalize (padded/StringName
+## match clean); junk reads defaults, numbers cap.
 
-const Textures := preload("res://addons/skins/textures.gd")
-
-const ORDER := ["grill", "cauldron", "oven"]
-const TITLES := {"grill": "Grill", "cauldron": "Tiki Cauldron",
-	"oven": "Brick Oven"}
-const ICONS := {"grill": "🔥", "cauldron": "🗿", "oven": "🧱"}
-const ACTION_RANGE := 2.8
-## Arc under the tiki roof: cauldron centerpiece,
+## Round 144: entry points and caller vars take
+## Variant (typed args script-errored on junk and
+## aborted the caller), bool is not spread/
+## range/yaw/time, junk tables/colors read shipped,
+## Vector3/int spots land,
+## wrong-arity hooks inert.
+## Round 183: string/container spread, bow, range,
+## yaw, time, and flame numerics land; wrapped
+## kind/station/tables/parent/spots/hooks/refs and
+## array/dict/string vector and color shapes land;
+## bool is not a number, junk still shipped/inert.
+var order: Variant = ["grill", "cauldron", "oven"]
+var titles: Variant = {"grill": "Grill",
+	"cauldron": "Tiki Cauldron", "oven": "Brick Oven"}
+var icons: Variant = {"grill": "🔥", "cauldron": "🗿",
+	"oven": "🧱"}
+var action_range: Variant = 2.8
+## Arc under the hut roof: cauldron centerpiece,
 ## grill and oven flanking a step toward the yard
 ## front, all inside the roof footprint.
-const SPREAD := 3.4
-const ARC_BOW := 0.8
+var spread: Variant = 3.4
+var arc_bow: Variant = 0.8
+var kind_to_station: Variant = {"elixir": "cauldron"}
+var default_station: Variant = "oven"
+var prompt_action_word: Variant = "Action"
 
-## Which station cooks a farm recipe kind. Elixirs
-## bubble in the cauldron; bread and foods bake in the
-## brick oven. Unknown kinds fall back to the oven so
-## a new recipe is never uncookable.
-static func station_for_kind(kind: String) -> String:
-	return "cauldron" if kind == "elixir" else "oven"
+## Which station cooks a recipe kind, from the
+## caller kind_to_station table. Unknown kinds
+## fall back to default_station so a new recipe
+## is never uncookable.
+const MAX_POS := 1000000.0
 
-## Station ground spots (Vector2 xz) for a tiki yard
+
+static func _key_name(k: Variant) -> String:
+	if typeof(k) in [TYPE_STRING, TYPE_STRING_NAME]:
+		return String(k).strip_edges().to_lower()
+	return ""
+
+
+static func _has_key(d: Dictionary, key: String) -> bool:
+	if d.has(key):
+		return true
+	for k in d:
+		if _key_name(k) == key:
+			return true
+	return false
+
+
+## Exact key first, then padded/cased twins: an exact
+## key never loses to its padded twin.
+static func _fetch(d: Dictionary, key: String,
+		fallback: Variant = null) -> Variant:
+	if d.has(key):
+		return d[key]
+	for k in d:
+		if _key_name(k) == key:
+			return d[k]
+	return fallback
+
+
+## String/container numerics land; bool is not a
+## number, junk reads NAN.
+static func _numv(v: Variant) -> float:
+	if typeof(v) == TYPE_BOOL:
+		return NAN
+	if typeof(v) == TYPE_INT:
+		return float(v)
+	if typeof(v) == TYPE_FLOAT:
+		return v
+	if typeof(v) in [TYPE_STRING, TYPE_STRING_NAME]:
+		var s := String(v).strip_edges()
+		if s.is_valid_float():
+			return s.to_float()
+		return NAN
+	if v is PackedFloat64Array \
+			or v is PackedFloat32Array \
+			or v is PackedInt64Array \
+			or v is PackedInt32Array:
+		return _numv(Array(v))
+	if v is Array and v.size() == 1:
+		return _numv(v[0])
+	if v is Dictionary:
+		for key in ["value", "count", "n", "amount", "spread",
+				"range", "bow", "yaw", "time",
+				"phase", "speed", "lean", "base_y"]:
+			if _has_key(v, key):
+				return _numv(_fetch(v, key))
+	return NAN
+
+
+## Text lands bare, single-wrapped, or keyed; junk
+## reads empty. Case is the caller's call.
+static func _textv(v: Variant, depth: int = 0) -> String:
+	if depth > 4:
+		return ""
+	if typeof(v) in [TYPE_STRING, TYPE_STRING_NAME]:
+		return String(v).strip_edges()
+	if v is Array and v.size() == 1:
+		return _textv(v[0], depth + 1)
+	if v is Dictionary:
+		for key in ["value", "name", "id", "kind", "station",
+				"title", "text", "word"]:
+			if _has_key(v, key):
+				return _textv(_fetch(v, key),
+					depth + 1)
+		if v.size() == 1:
+			return _textv(v.values()[0], depth + 1)
+	return ""
+
+
+## A value lands bare, single-wrapped, or keyed.
+static func _unwrap(v: Variant, keys: Array,
+		depth: int = 0) -> Variant:
+	if depth > 4:
+		return null
+	if v is Array and v.size() == 1:
+		return _unwrap(v[0], keys, depth + 1)
+	if v is Dictionary:
+		for key in keys:
+			if _has_key(v, key):
+				return _unwrap(_fetch(v, key),
+					keys, depth + 1)
+		if v.size() == 1:
+			return _unwrap(v.values()[0],
+				keys, depth + 1)
+	return v
+
+
+## A table lands bare, single-wrapped, or keyed by a
+## wrapper name whose inner value is itself a table.
+static func _tablev(v: Variant, keys: Array,
+		depth: int = 0) -> Variant:
+	if depth > 4:
+		return null
+	if v is Array and v.size() == 1:
+		return _tablev(v[0], keys, depth + 1)
+	if v is Dictionary:
+		for key in keys:
+			if _has_key(v, key) \
+					and _fetch(v, key) is Dictionary:
+				return _tablev(_fetch(v, key),
+					keys, depth + 1)
+	return v
+
+
+## A list lands bare, wrapped, keyed, or as comma text.
+static func _listv(v: Variant, depth: int = 0) -> Array:
+	if depth > 4:
+		return []
+	if v is Array:
+		if v.size() == 1 and v[0] is Array:
+			return _listv(v[0], depth + 1)
+		return v
+	if typeof(v) in [TYPE_STRING, TYPE_STRING_NAME]:
+		var out: Array = []
+		for part in String(v).split(","):
+			var clean := part.strip_edges()
+			if clean != "":
+				out.append(clean)
+		return out
+	if v is Dictionary:
+		for key in ["order", "tier_order", "line",
+				"items", "stations", "buffs", "value"]:
+			if _has_key(v, key):
+				return _listv(_fetch(v, key),
+					depth + 1)
+		if v.size() == 1:
+			return _listv(v.values()[0], depth + 1)
+	return []
+static func _clean(v: Variant) -> String:
+	return _textv(v)
+
+
+static func _clean_list(v: Variant) -> Array:
+	var out: Array = []
+	for item in _listv(v):
+		var s := _clean(item)
+		if s != "" and s not in out:
+			out.append(s)
+	return out
+
+
+static func _num(v: Variant, fallback: float,
+		lo: float, hi: float) -> float:
+	var value := _numv(v)
+	if is_nan(value):
+		return fallback
+	return clampf(value, lo, hi)
+
+
+static func _table_get(table: Variant,
+		key: String) -> Variant:
+	table = _tablev(table, ["table", "spots",
+		"titles", "icons", "value"])
+	if table is Dictionary:
+		return _fetch(table, key)
+	return null
+
+
+## Ground vectors land as Vector2/3 (int too), channel
+## arrays, x/y or x/z dicts, comma text, or wrapped.
+static func _vec_or_null(v: Variant,
+		depth: int = 0) -> Variant:
+	if depth > 4:
+		return null
+	if v is Vector2 or v is Vector2i:
+		return Vector2(_num(v.x, 0.0, -MAX_POS, MAX_POS),
+			_num(v.y, 0.0, -MAX_POS, MAX_POS))
+	if v is Vector3 or v is Vector3i:
+		return Vector2(_num(v.x, 0.0, -MAX_POS, MAX_POS),
+			_num(v.z, 0.0, -MAX_POS, MAX_POS))
+	if v is PackedFloat64Array \
+			or v is PackedFloat32Array \
+			or v is PackedInt64Array \
+			or v is PackedInt32Array:
+		return _vec_or_null(Array(v), depth + 1)
+	if v is Array:
+		if v.size() == 1:
+			return _vec_or_null(v[0], depth + 1)
+		if v.size() == 2:
+			return Vector2(
+				_num(v[0], 0.0, -MAX_POS, MAX_POS),
+				_num(v[1], 0.0, -MAX_POS, MAX_POS))
+		if v.size() == 3:
+			return Vector2(
+				_num(v[0], 0.0, -MAX_POS, MAX_POS),
+				_num(v[2], 0.0, -MAX_POS, MAX_POS))
+		return null
+	if typeof(v) in [TYPE_STRING, TYPE_STRING_NAME]:
+		var parts := String(v).strip_edges() \
+			.trim_prefix("(").trim_suffix(")") \
+			.split(",")
+		if parts.size() in [2, 3] \
+				and _numv(parts[0]) == _numv(parts[0]):
+			return _vec_or_null(Array(parts),
+				depth + 1)
+		return null
+	if v is Dictionary:
+		for key in ["spot", "pos", "position", "value"]:
+			if _has_key(v, key):
+				return _vec_or_null(_fetch(v, key),
+					depth + 1)
+		if _has_key(v, "x"):
+			var y_key := "z" if _has_key(v, "z") else "y"
+			return Vector2(
+				_num(_fetch(v, "x"), 0.0,
+					-MAX_POS, MAX_POS),
+				_num(_fetch(v, y_key), 0.0,
+					-MAX_POS, MAX_POS))
+		if v.size() == 1:
+			return _vec_or_null(v.values()[0],
+				depth + 1)
+	return null
+
+
+static func _is_vec(v: Variant) -> bool:
+	return _vec_or_null(v) != null
+
+
+static func _vec2(v: Variant) -> Vector2:
+	var parsed: Variant = _vec_or_null(v)
+	return parsed if parsed is Vector2 else Vector2.ZERO
+
+
+static func _vec3_or_null(v: Variant) -> Variant:
+	if v is Vector3 or v is Vector3i:
+		return Vector3(_num(v.x, 0.0, -MAX_POS, MAX_POS),
+			_num(v.y, 0.0, -MAX_POS, MAX_POS),
+			_num(v.z, 0.0, -MAX_POS, MAX_POS))
+	if v is Array and v.size() == 3:
+		return Vector3(
+			_num(v[0], 0.0, -MAX_POS, MAX_POS),
+			_num(v[1], 0.0, -MAX_POS, MAX_POS),
+			_num(v[2], 0.0, -MAX_POS, MAX_POS))
+	if v is Dictionary and _has_key(v, "x"):
+		return Vector3(
+			_num(_fetch(v, "x"), 0.0, -MAX_POS, MAX_POS),
+			_num(_fetch(v, "y"), 0.0, -MAX_POS, MAX_POS),
+			_num(_fetch(v, "z"), 0.0, -MAX_POS, MAX_POS))
+	if typeof(v) in [TYPE_STRING, TYPE_STRING_NAME]:
+		var parts := String(v).strip_edges() \
+			.trim_prefix("(").trim_suffix(")") \
+			.split(",")
+		if parts.size() == 3:
+			return _vec3_or_null(Array(parts))
+	if v is Array and v.size() == 1:
+		return _vec3_or_null(v[0])
+	return null
+
+
+static func _chan(v: Variant, fallback := 0.0) -> float:
+	var value := _numv(v)
+	if not is_finite(value):
+		return fallback
+	return clampf(value, 0.0, 1.0)
+## Colors land as Color, named/hex/comma text,
+## channel arrays, or keyed channels; junk channels
+## read zero (alpha one), junk shapes shipped.
+static func _colorv(raw: Variant,
+		fallback: Color) -> Color:
+	if raw is Color:
+		var c: Color = raw
+		return Color(_chan(c.r), _chan(c.g),
+			_chan(c.b), _chan(c.a, 1.0))
+	if typeof(raw) in [TYPE_STRING, TYPE_STRING_NAME]:
+		var s := String(raw).strip_edges()
+		if "," in s:
+			var parts := s.trim_prefix("(") \
+				.trim_suffix(")").split(",")
+			if parts.size() in [3, 4]:
+				return _colorv(Array(parts), fallback)
+			return fallback
+		return Color.from_string(s, fallback)
+	if raw is PackedFloat64Array \
+			or raw is PackedFloat32Array \
+			or raw is PackedInt64Array \
+			or raw is PackedInt32Array:
+		return _colorv(Array(raw), fallback)
+	if raw is Array:
+		if raw.size() == 1:
+			return _colorv(raw[0], fallback)
+		if raw.size() in [3, 4]:
+			return Color(_chan(_numv(raw[0])),
+				_chan(_numv(raw[1])),
+				_chan(_numv(raw[2])),
+				_chan(_numv(raw[3]), 1.0)
+				if raw.size() == 4 else 1.0)
+		return fallback
+	if raw is Dictionary:
+		for key in ["color", "value"]:
+			if _has_key(raw, key):
+				return _colorv(_fetch(raw, key),
+					fallback)
+		if _has_key(raw, "r") or _has_key(raw, "red"):
+			return Color(
+				_chan(_numv(_fetch(raw, "r",
+					_fetch(raw, "red")))),
+				_chan(_numv(_fetch(raw, "g",
+					_fetch(raw, "green")))),
+				_chan(_numv(_fetch(raw, "b",
+					_fetch(raw, "blue")))),
+				_chan(_numv(_fetch(raw, "a",
+					_fetch(raw, "alpha", 1.0))), 1.0))
+	return fallback
+static func _color(c: Variant,
+		fallback := Color.WHITE) -> Color:
+	return _colorv(c, fallback)
+
+
+static func _fn(raw: Variant, want: int) -> Callable:
+	raw = _unwrap(raw, ["callable", "fn", "value",
+		"hook"])
+	return raw if typeof(raw) == TYPE_CALLABLE \
+		and raw.is_valid() \
+		and raw.get_argument_count() == want \
+		else Callable()
+
+
+## Animate entries land as a list, a single entry
+## dict, or a wrapped list.
+static func _entries(v: Variant) -> Array:
+	if v is Array:
+		if v.size() == 1 and v[0] is Array:
+			return v[0]
+		return v
+	if v is Dictionary:
+		if _has_key(v, "node"):
+			return [v]
+		for key in ["flames", "bubbles", "lights",
+				"value"]:
+			if _has_key(v, key):
+				return _entries(_fetch(v, key))
+		if v.size() == 1:
+			return _entries(v.values()[0])
+	return []
+func _order() -> Array:
+	if order is Array or order is Dictionary \
+			or typeof(order) in [TYPE_STRING,
+				TYPE_STRING_NAME]:
+		var cleaned := _clean_list(order)
+		return cleaned if not cleaned.is_empty() \
+			or order is Array \
+			else ["grill", "cauldron", "oven"]
+	return ["grill", "cauldron", "oven"]
+
+
+func _ground(ground_y: Variant, id: String,
+		spot: Vector2) -> float:
+	var fn := _fn(ground_y, 2)
+	if fn.is_valid():
+		return _num(fn.call(id, spot), 0.0,
+			-MAX_POS, MAX_POS)
+	return 0.0
+
+
+func station_for_kind(kind: Variant) -> String:
+	var raw_table: Variant = _tablev(kind_to_station,
+		["table", "value"])
+	var table: Variant = raw_table \
+		if raw_table is Dictionary \
+		else {"elixir": "cauldron"}
+	var routed := _clean(_table_get(table, _clean(kind)))
+	if routed != "":
+		return routed
+	var fallback := _clean(default_station)
+	return fallback if fallback != "" else "oven"
+
+## Station ground spots (Vector2 xz) for a yard
 ## centered at yard_at whose front faces facing_dir
-## (normalized, toward spawn). Cauldron on the anchor,
+## (toward spawn; zero falls back to -z). Cauldron
+## on the anchor,
 ## grill left and oven right seen from the front.
-static func positions(yard_at: Vector2,
-		facing_dir: Vector2) -> Dictionary:
-	var dir := facing_dir.normalized()
+func positions(yard_at: Variant,
+		facing_dir: Variant) -> Dictionary:
+	yard_at = _vec2(yard_at)
+	var dir := _vec2(facing_dir).normalized()
+	if dir == Vector2.ZERO:
+		dir = Vector2(0, -1)
 	var perp := Vector2(-dir.y, dir.x)
-	return {"grill": yard_at + perp * SPREAD + dir * ARC_BOW,
+	var clean_spread := _num(spread, 3.4, 0.0, 1000.0)
+	var clean_bow := _num(arc_bow, 0.8, -1000.0, 1000.0)
+	return {"grill": yard_at + perp * clean_spread
+			+ dir * clean_bow,
 		"cauldron": yard_at,
-		"oven": yard_at - perp * SPREAD + dir * ARC_BOW}
+		"oven": yard_at - perp * clean_spread
+			+ dir * clean_bow}
 
-## Nearest station within ACTION_RANGE of a ground
+## Nearest station within action_range of a ground
 ## point, or "" when none. Pure: the farm asks every
 ## Action press and every prompt refresh.
-static func nearest(at: Vector2, spots: Dictionary) -> String:
+func nearest(at: Variant, spots: Variant) -> String:
+	var point: Vector2 = _vec2(at) if _is_vec(at) \
+		else Vector2.ZERO
 	var best := ""
-	var bd := ACTION_RANGE
-	for id in ORDER:
-		if not spots.has(id):
+	var bd := _num(action_range, 2.8, 0.0, 1000.0)
+	for id in _order():
+		var spot: Variant = _table_get(spots, id)
+		if not _is_vec(spot):
 			continue
-		var d := at.distance_to(spots[id])
+		var d := point.distance_to(_vec2(spot))
 		if d < bd:
 			bd = d
 			best = id
 	return best
 
-static func prompt_for(station_id: String) -> String:
-	if station_id == "":
+func prompt_for(station_id: Variant) -> String:
+	var id := _clean(station_id)
+	if id == "":
 		return ""
-	return "%s Action: %s" % [str(ICONS.get(station_id, "")),
-		str(TITLES.get(station_id, station_id))]
+	var raw_titles: Variant = _tablev(titles,
+		["titles", "table", "value"])
+	var title_table: Variant = raw_titles \
+		if raw_titles is Dictionary \
+		else {"grill": "Grill",
+			"cauldron": "Tiki Cauldron", "oven": "Brick Oven"}
+	var raw_icons: Variant = _tablev(icons,
+		["icons", "table", "value"])
+	var icon_table: Variant = raw_icons \
+		if raw_icons is Dictionary \
+		else {"grill": "🔥",
+			"cauldron": "🗿", "oven": "🧱"}
+	var title := _clean(_table_get(title_table, id))
+	var word := _clean(prompt_action_word)
+	return "%s %s: %s" % [_clean(_table_get(icon_table, id)),
+		word if word != "" else "Action",
+		title if title != "" else id]
 
 # --- visuals -------------------------------------------------------
 
-static func _mat(kind: String, color: Color,
-		scale: float = 0.5) -> StandardMaterial3D:
-	return Textures.material(kind, color, scale)
+## Caller material hook: material_fn(kind, color, scale)
+## -> Material. Unwired, a plain albedo material stands
+## in, so the addon runs in a blank project.
+var material_fn: Variant = Callable()
 
-static func _glow(color: Color, energy: float) -> StandardMaterial3D:
+func _plain_mat(color: Variant) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
+	m.albedo_color = _color(color)
+	m.roughness = 0.85
+	return m
+
+func _caller_mat(kind: Variant, color: Variant,
+		scale: Variant) -> Material:
+	var fn := _fn(material_fn, 3)
+	if fn.is_valid():
+		var made: Variant = _unwrap(fn.call(_clean(kind),
+			_color(color), _num(scale, 0.5, 0.0, 1000.0)),
+			["material", "value"])
+		if made is Material:
+			return made
+	return _plain_mat(_color(color))
+
+func _mat(kind: Variant, color: Variant,
+		scale: Variant = 0.5) -> Material:
+	return _caller_mat(kind, color, scale)
+
+func _glow(color: Variant, energy: Variant) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	color = _color(color)
 	m.albedo_color = color
 	m.emission_enabled = true
 	m.emission = color
-	m.emission_energy_multiplier = energy
+	m.emission_energy_multiplier = _num(energy, 1.0, 0.0, 100.0)
 	m.roughness = 0.6
 	if color.a < 1.0:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	return m
 
-static func _mesh(parent: Node, mesh: Mesh, mat: Material,
+func _mesh(parent: Node, mesh: Mesh, mat: Material,
 		at: Vector3, part_name: String) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = part_name
@@ -96,13 +534,13 @@ static func _mesh(parent: Node, mesh: Mesh, mat: Material,
 	parent.add_child(m)
 	return m
 
-static func _box(parent: Node, size: Vector3, mat: Material,
+func _box(parent: Node, size: Vector3, mat: Material,
 		at: Vector3, part_name: String) -> MeshInstance3D:
 	var b := BoxMesh.new()
 	b.size = size
 	return _mesh(parent, b, mat, at, part_name)
 
-static func _cyl(parent: Node, r_bottom: float, r_top: float,
+func _cyl(parent: Node, r_bottom: float, r_top: float,
 		height: float, mat: Material, at: Vector3,
 		part_name: String, segments: int = 12) -> MeshInstance3D:
 	var c := CylinderMesh.new()
@@ -112,7 +550,7 @@ static func _cyl(parent: Node, r_bottom: float, r_top: float,
 	c.radial_segments = segments
 	return _mesh(parent, c, mat, at, part_name)
 
-static func _ball(parent: Node, radius: float, squash: float,
+func _ball(parent: Node, radius: float, squash: float,
 		mat: Material, at: Vector3,
 		part_name: String) -> MeshInstance3D:
 	var s := SphereMesh.new()
@@ -122,7 +560,7 @@ static func _ball(parent: Node, radius: float, squash: float,
 	s.rings = 8
 	return _mesh(parent, s, mat, at, part_name)
 
-static func _collider(root: Node3D, radius: float,
+func _collider(root: Node3D, radius: float,
 		height: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = "StationBody"
@@ -135,28 +573,30 @@ static func _collider(root: Node3D, radius: float,
 	body.add_child(col)
 	root.add_child(body)
 
-## Fire, not a lava lamp (Micheal 2026-12-20 06:51):
 ## layered teardrop tongues, red core in the center,
 ## yellow heart, orange outer, side tongues leaning
 ## and licking. Animate flickers each tongue on its
 ## own phase and speed, sway and stretch uneven.
-const FLAME_CORE := Color(0.92, 0.12, 0.04)
-const FLAME_HEART := Color(1.0, 0.82, 0.28, 0.55)
-const FLAME_OUTER := Color(1.0, 0.42, 0.06, 0.62)
-static func _flames(root: Node3D, at: Vector3,
+var flame_core: Variant = Color(0.92, 0.12, 0.04)
+var flame_heart: Variant = Color(1.0, 0.82, 0.28, 0.55)
+var flame_outer: Variant = Color(1.0, 0.42, 0.06, 0.62)
+func _flames(root: Node3D, at: Vector3,
 		scale: float, refs: Dictionary) -> void:
+	var outer := _color(flame_outer, Color(1.0, 0.42, 0.06, 0.62))
+	var heart := _color(flame_heart, Color(1.0, 0.82, 0.28, 0.55))
+	var core := _color(flame_core, Color(0.92, 0.12, 0.04))
 	var tongues := [
 		# name, radius, height, offset, color, energy, lean
 		["FlameOuter", 0.30, 0.92, Vector3(0, 0.02, 0),
-			FLAME_OUTER, 1.1, 0.0],
+			outer, 1.1, 0.0],
 		["FlameTongueL", 0.16, 0.72, Vector3(-0.14, -0.06, 0.03),
 			Color(1.0, 0.32, 0.04, 0.85), 1.2, 0.22],
 		["FlameTongueR", 0.15, 0.78, Vector3(0.14, -0.04, -0.02),
 			Color(1.0, 0.38, 0.05, 0.85), 1.2, -0.20],
 		["FlameInner", 0.18, 0.62, Vector3(0, -0.08, 0),
-			FLAME_HEART, 1.4, 0.0],
+			heart, 1.4, 0.0],
 		["FlameCore", 0.13, 0.52, Vector3(0, -0.16, 0),
-			FLAME_CORE, 1.7, 0.0],
+			core, 1.7, 0.0],
 	]
 	for spec in tongues:
 		var node := _cyl(root, float(spec[1]) * scale, 0.015,
@@ -179,7 +619,7 @@ static func _flames(root: Node3D, at: Vector3,
 	root.add_child(light)
 	refs["lights"].append(light)
 
-static func _build_grill(root: Node3D, refs: Dictionary) -> void:
+func _build_grill(root: Node3D, refs: Dictionary) -> void:
 	var iron := _mat("metal", Color(0.16, 0.16, 0.18), 0.4)
 	var stone := _mat("stone", Color(0.5, 0.48, 0.45), 0.6)
 	# Stone ring hearth, iron grate on legs, live coals.
@@ -202,16 +642,16 @@ static func _build_grill(root: Node3D, refs: Dictionary) -> void:
 		Vector3(0, 0.76, -0.52), "GrateRailBack")
 	_box(root, Vector3(1.7, 0.07, 0.09), iron,
 		Vector3(0, 0.76, 0.52), "GrateRailFront")
-	# A Chub on the grate, so the station reads at a glance.
+	# A fish on the grate, so the station reads at a glance.
 	var fish := _ball(root, 0.34, 0.35,
 		_mat("scale", Color(0.75, 0.55, 0.3), 0.4),
-		Vector3(-0.25, 0.88, 0.05), "GrillingChub")
+		Vector3(-0.25, 0.88, 0.05), "GrillingFish")
 	fish.scale = Vector3(1.5, 1.0, 0.55)
 	fish.rotation.y = 0.4
 	_flames(root, Vector3(0.35, 0.55, -0.15), 0.8, refs)
 	_collider(root, 1.0, 0.9)
 
-static func _build_cauldron(root: Node3D, refs: Dictionary) -> void:
+func _build_cauldron(root: Node3D, refs: Dictionary) -> void:
 	var iron := _mat("metal", Color(0.13, 0.13, 0.15), 0.4)
 	var bark := _mat("bark", Color(0.42, 0.3, 0.18), 0.6)
 	var plank := _mat("plank", Color(0.55, 0.38, 0.22), 0.6)
@@ -264,7 +704,7 @@ static func _build_cauldron(root: Node3D, refs: Dictionary) -> void:
 			"TikiBand%d" % i, 9)
 	_collider(root, 0.95, 1.7)
 
-static func _build_oven(root: Node3D, refs: Dictionary) -> void:
+func _build_oven(root: Node3D, refs: Dictionary) -> void:
 	var brick := _mat("brick", Color(0.72, 0.36, 0.26), 0.55)
 	var stone := _mat("stone", Color(0.55, 0.52, 0.48), 0.6)
 	var dark := _mat("stone", Color(0.1, 0.09, 0.09), 0.5)
@@ -294,19 +734,19 @@ static func _build_oven(root: Node3D, refs: Dictionary) -> void:
 		loaf.scale = Vector3(1.35, 1.0, 0.8)
 	_collider(root, 1.15, 1.6)
 
-## The tiki hut over the yard (Micheal 2026-12-19):
 ## grass thatch roof on four posts, sitting logs in
 ## front of the cauldron, torches burning at the yard
 ## edges. Local +z is the yard front. Posts collide,
 ## roof and torches do not; walk in under it.
-static func _build_tiki_hut(yard: Node3D, center: Vector2,
-		facing_yaw: float, ground_y: Callable,
+func _build_tiki_hut(yard: Node3D, center: Variant,
+		facing_yaw: Variant, ground_y: Variant,
 		refs: Dictionary) -> void:
 	var root := Node3D.new()
 	root.name = "TikiHut"
+	center = _vec2(center)
 	root.position = Vector3(center.x,
-		float(ground_y.call("cauldron", center)), center.y)
-	root.rotation.y = facing_yaw
+		_ground(ground_y, "cauldron", center), center.y)
+	root.rotation.y = _num(facing_yaw, 0.0, -MAX_POS, MAX_POS)
 	yard.add_child(root)
 	refs["hut"] = root
 	var bark := _mat("bark", Color(0.42, 0.3, 0.18), 0.6)
@@ -387,20 +827,30 @@ static func _build_tiki_hut(yard: Node3D, center: Vector2,
 ## caller's terrain height hook. facing_yaw turns each
 ## station's front (+z local) toward the yard.
 ## Returns refs {roots, spots, flames, bubbles, lights}.
-static func build(parent: Node, spots: Dictionary,
-		facing_yaw: float, ground_y: Callable) -> Dictionary:
-	var refs := {"roots": {}, "spots": spots, "flames": [],
+func build(parent: Variant, spots: Variant,
+		facing_yaw: Variant, ground_y: Variant) -> Dictionary:
+	parent = _unwrap(parent, ["parent", "node", "value"])
+	if not is_instance_valid(parent) or not parent is Node:
+		return {}
+	spots = _tablev(spots, ["spots", "value", "table"])
+	var spot_table: Dictionary = spots \
+		if spots is Dictionary else {}
+	var refs := {"roots": {}, "spots": spot_table, "flames": [],
 		"bubbles": [], "lights": [], "brew": null}
 	var yard := Node3D.new()
 	yard.name = "CookingStations"
 	parent.add_child(yard)
 	refs["root"] = yard
-	for id in ORDER:
-		var spot: Vector2 = spots[id]
+	facing_yaw = _num(facing_yaw, 0.0, -MAX_POS, MAX_POS)
+	for id in _order():
+		var raw_spot: Variant = _table_get(spot_table, id)
+		if not _is_vec(raw_spot):
+			continue
+		var spot := _vec2(raw_spot)
 		var root := Node3D.new()
 		root.name = "Station_" + id
 		root.position = Vector3(spot.x,
-			float(ground_y.call(id, spot)), spot.y)
+			_ground(ground_y, id, spot), spot.y)
 		root.rotation.y = facing_yaw
 		yard.add_child(root)
 		match id:
@@ -411,45 +861,75 @@ static func build(parent: Node, spots: Dictionary,
 			"oven":
 				_build_oven(root, refs)
 		refs["roots"][id] = root
-	_build_tiki_hut(yard, spots["cauldron"], facing_yaw,
-		ground_y, refs)
+	if _is_vec(_table_get(spot_table, "cauldron")):
+		_build_tiki_hut(yard,
+			_vec2(_table_get(spot_table, "cauldron")),
+			facing_yaw, ground_y, refs)
 	return refs
 
 ## Idle fire/bubble motion. Cheap: a handful of scale
 ## writes, no allocation, safe every frame.
-static func animate(refs: Dictionary, t: float) -> void:
-	for f in refs.get("flames", []):
-		var node: MeshInstance3D = f["node"]
-		if not is_instance_valid(node):
+func animate(refs: Variant, t: Variant) -> void:
+	refs = _tablev(refs, ["refs", "value", "table"])
+	if not refs is Dictionary:
+		return
+	t = _num(t, 0.0, -MAX_POS, MAX_POS)
+	for f in _entries(_fetch(refs, "flames", [])):
+		if not f is Dictionary:
 			continue
+		var raw_node: Variant = _unwrap(
+			_fetch(f, "node"), ["node", "value"])
+		if not is_instance_valid(raw_node) \
+				or not raw_node is MeshInstance3D:
+			continue
+		var node: MeshInstance3D = raw_node
 		# Irregular flicker: layered sines at tongue
 		# speed, stretch up, pinch in, sway the tip.
 		# Fire licks, it does not breathe like a lamp.
-		var ph := float(f["phase"])
-		var sp := float(f.get("speed", 11.0))
+		var ph := _num(_fetch(f, "phase"), 0.0,
+			-MAX_POS, MAX_POS)
+		var sp := _num(_fetch(f, "speed"), 11.0,
+			0.0, 1000.0)
 		var flick := sin(t * sp + ph) * 0.55 \
 			+ sin(t * sp * 2.37 + ph * 1.7) * 0.30 \
 			+ sin(t * sp * 0.43 + ph * 0.6) * 0.15
 		var stretch := 1.0 + flick * 0.20
 		var pinch := 1.0 - flick * 0.10
 		node.scale = Vector3(pinch, stretch, pinch)
-		node.rotation.z = float(f.get("lean", 0.0)) \
+		node.rotation.z = _num(_fetch(f, "lean"), 0.0,
+			-10.0, 10.0) \
 			+ sin(t * sp * 0.71 + ph) * 0.13
 		node.rotation.x = sin(t * sp * 0.57 + ph * 2.1) * 0.08
-		var base_pos: Vector3 = f.get("base_pos", node.position)
+		var parsed_base: Variant = _vec3_or_null(
+			_fetch(f, "base_pos"))
+		var base_pos: Vector3 = parsed_base \
+			if parsed_base is Vector3 else node.position
+		base_pos = Vector3(
+			_num(base_pos.x, node.position.x, -MAX_POS, MAX_POS),
+			_num(base_pos.y, node.position.y, -MAX_POS, MAX_POS),
+			_num(base_pos.z, node.position.z, -MAX_POS, MAX_POS))
 		node.position = base_pos + Vector3(
 			sin(t * sp * 0.83 + ph) * 0.018,
 			flick * 0.022, 0)
-	for b in refs.get("bubbles", []):
-		var node: MeshInstance3D = b["node"]
-		if not is_instance_valid(node):
+	for b in _entries(_fetch(refs, "bubbles", [])):
+		if not b is Dictionary:
 			continue
-		var lift := (sin(t * 2.6 + float(b["phase"])) * 0.5 + 0.5)
-		node.position.y = float(b["base_y"]) + lift * 0.09
+		var raw_bubble: Variant = _unwrap(
+			_fetch(b, "node"), ["node", "value"])
+		if not is_instance_valid(raw_bubble) \
+				or not raw_bubble is MeshInstance3D:
+			continue
+		var node: MeshInstance3D = raw_bubble
+		var lift := (sin(t * 2.6 + _num(_fetch(b, "phase"),
+			0.0, -MAX_POS, MAX_POS)) * 0.5 + 0.5)
+		node.position.y = _num(_fetch(b, "base_y"),
+			node.position.y, -MAX_POS, MAX_POS) + lift * 0.09
 		var s := 0.75 + lift * 0.55
 		node.scale = Vector3(s, s, s)
-	for light in refs.get("lights", []):
-		if is_instance_valid(light):
+	for raw_light in _entries(_fetch(refs, "lights", [])):
+		var light: Variant = _unwrap(raw_light,
+			["light", "node", "value"])
+		if is_instance_valid(light) and light is OmniLight3D:
 			var lp := float(light.get_instance_id() % 7)
 			light.light_energy = 0.88 + sin(t * 11.0 + lp) * 0.10 \
 				+ sin(t * 23.7 + lp * 1.9) * 0.06

@@ -5,7 +5,8 @@ extends SceneTree
 ## tier 2/3 punch fallthrough), stealth fade re-applies on
 ## swap, fists show nothing, main/rival attach no second mesh.
 ## Run: godot --headless -s tests/test_held_weapon.gd
-const HeldWeapon := preload("res://addons/held_weapon/held_weapon.gd")
+const HeldWeaponAdapter := preload(
+	"res://game/held_weapon_adapter.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 
 var failures := 0
@@ -47,30 +48,30 @@ func held_nodes(root: Node) -> Array:
 func _init() -> void:
 	# Family mapping: detailed ids and styles for tier titles.
 	check("crossbow family detailed",
-		HeldWeapon.detailed_id("Repeater Crossbow") == "crossbow")
+		HeldWeaponAdapter.detailed_id("Repeater Crossbow") == "crossbow")
 	check("bomb family detailed",
-		HeldWeapon.detailed_id("Mithril Rocket") == "bomb"
-		and HeldWeapon.detailed_id("Firecracker") == "bomb")
+		HeldWeaponAdapter.detailed_id("Mithril Rocket") == "bomb"
+		and HeldWeaponAdapter.detailed_id("Firecracker") == "bomb")
 	check("dagger tiers detailed",
-		HeldWeapon.detailed_id("Iron Dagger") == "iron_dagger")
+		HeldWeaponAdapter.detailed_id("Iron Dagger") == "iron_dagger")
 	check("bow tiers style bow not punch",
-		HeldWeapon.style_for("Hunting Bow") == "bow"
-		and HeldWeapon.style_for("Ironwood Bow") == "bow")
+		HeldWeaponAdapter.style_for("Hunting Bow") == "bow"
+		and HeldWeaponAdapter.style_for("Ironwood Bow") == "bow")
 	check("staff tiers style staff",
-		HeldWeapon.style_for("Heartwood Staff") == "staff_thrust"
-		and HeldWeapon.style_for("Acolyte Staff") == "staff_thrust")
+		HeldWeaponAdapter.style_for("Heartwood Staff") == "staff_thrust"
+		and HeldWeaponAdapter.style_for("Acolyte Staff") == "staff_thrust")
 	check("chakram tiers style spin",
-		HeldWeapon.style_for("Mithril Chakram") == "spin_throw")
+		HeldWeaponAdapter.style_for("Mithril Chakram") == "spin_throw")
 	check("greatsword heavy, gloves punch",
-		HeldWeapon.style_for("Greatsword") == "heavy_cleave"
-		and HeldWeapon.style_for("Iron Knuckles") == "punch")
+		HeldWeaponAdapter.style_for("Greatsword") == "heavy_cleave"
+		and HeldWeaponAdapter.style_for("Iron Knuckles") == "punch")
 	check("bow left hand, sword right",
-		HeldWeapon.hand_side("Hunting Bow") == "L"
-		and HeldWeapon.hand_side("Sword") == "R")
+		HeldWeaponAdapter.hand_side("Hunting Bow") == "L"
+		and HeldWeaponAdapter.hand_side("Sword") == "R")
 
 	var root := rig()
 	get_root().add_child(root)
-	var held = HeldWeapon.new()
+	var held = HeldWeaponAdapter.make()
 	# Detailed title: exactly one node, under the Hand.
 	var node: Node3D = held.show(root, "Iron Dagger")
 	check("detailed one node at hand",

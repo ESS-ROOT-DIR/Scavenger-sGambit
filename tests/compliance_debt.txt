@@ -107,4 +107,11 @@
 # files, checker measured debt 8 to 5.
 # Ratchet lowered to measured 5, may only fall
 # from here.
-5
+# Round178 alignment slice eighteen: duplicate
+# cooking_stations, held_weapon synced
+# byte-identical, inventory diverged-approved
+# exact (catalog-only bag_ui/drops/loot_table/
+# pickup omitted, no dead code), checker
+# measured debt 5 to 2. Ratchet lowered to
+# measured 2, may only fall from here.
+2

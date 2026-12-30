@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round177 alignment slice seventeen 2026-12-30",
+  "audited": "round178 alignment slice eighteen 2026-12-30",
   "addons": {
     "ai": {
       "status": "diverged-approved",
@@ -64,9 +64,9 @@
       "vendored_from": "b1d69a3"
     },
     "cooking_stations": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "round178 synced byte-identical from clean b1d69a3, plugin shell gained, consumer uid kept; adapter outside synced files: game/cooking_stations_adapter.gd holds live kit at shipped order/titles/icons/range 2.8/spread 3.4/bow 0.8/kind routing/flame colors, keeps shipped static API, wires material_fn to skins textures for shipped patterns, restores GrillingChub node name; recipes/stations/cards exact",
+      "vendored_from": "b1d69a3"
     },
     "countdown_ring": {
       "status": "identical",
@@ -159,9 +159,9 @@
       "vendored_from": "b1d69a3"
     },
     "held_weapon": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "round178 synced byte-identical from clean b1d69a3, plugin shell gained, consumer uid kept; adapter outside synced files: game/held_weapon_adapter.gd registers shipped DETAILED/STYLES/BOXES tables verbatim over catalog example (bare Staff row emptied, Dagger detailed never example box), detailed seam WeaponVisual set_quality then build, material seam Textures metal/plank exact; signature visuals/hand/style/fade frame-check md5 identical",
+      "vendored_from": "b1d69a3"
     },
     "hero_controller": {
       "status": "diverged-approved",
@@ -189,9 +189,9 @@
       "vendored_from": ""
     },
     "inventory": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "diverged-approved",
+      "reason": "round178: shipped subset item/inventory/plugin byte-identical to catalog and mirror, consumer uids kept; catalog-only bag_ui/drops/loot_table/pickup deliberately omitted, no shipped surface uses them and no dead code: bag screen is crafting_hotbar_toolkit in run and bag_state/backpack_grid on farm, bag_ui per-cell Sell would sell from the run bag against manual farm-shop selling law, nothing drops items on the ground (harvest/kills/caches/rival loot credit bag directly, gem drop custom non-item, no heal_on_pickup items, pickup_finder unwired); README documents shipped subset and omission instead of catalog text describing absent modules; bag 40 stacks player and rival, stack 99 no item overrides, no auto-selling, material bank and manual shop sell exact",
+      "vendored_from": "b1d69a3"
     },
     "loot_chest_toolkit": {
       "status": "identical",

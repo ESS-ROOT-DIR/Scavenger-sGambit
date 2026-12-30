@@ -2145,7 +2145,7 @@ func _test_held_weapon() -> void:
 	# Single owner law: HeldWeapon alone attaches the held
 	# visual (detailed or box), family styles, fade on swap.
 	# Full pin in tests/test_held_weapon.gd.
-	var held = load("res://addons/held_weapon/held_weapon.gd")
+	var held = load("res://game/held_weapon_adapter.gd")
 	check("held weapon family detailed mapping",
 		held.detailed_id("Repeater Crossbow") == "crossbow"
 		and held.detailed_id("Mithril Rocket") == "bomb")

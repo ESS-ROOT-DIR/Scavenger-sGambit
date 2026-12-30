@@ -20,7 +20,7 @@ var Adapter = load(
 var Act5 = load("res://game/nemesis_act5.gd")
 var Layout = load("res://game/farm_layout.gd")
 var Stations = load(
-	"res://addons/cooking_stations/cooking_stations.gd")
+	"res://game/cooking_stations_adapter.gd")
 
 var failures := 0
 var passes := 0

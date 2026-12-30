@@ -6,7 +6,7 @@ extends SceneTree
 const Paths := preload("res://game/farm_path_routes.gd")
 const Layout := preload("res://game/farm_layout.gd")
 const Stations := preload(
-	"res://addons/cooking_stations/cooking_stations.gd")
+	"res://game/cooking_stations_adapter.gd")
 
 var failures := 0
 

@@ -9,7 +9,7 @@ const Meta := preload("res://game/meta.gd")
 const FarmStatus := preload("res://game/farm_status.gd")
 const Adapter := preload("res://game/fishing_pond_adapter.gd")
 const CookingStations := preload(
-	"res://addons/cooking_stations/cooking_stations.gd")
+	"res://game/cooking_stations_adapter.gd")
 var failures := 0
 func _has(src: String, needle: String) -> bool:
 	return src.find(needle) >= 0

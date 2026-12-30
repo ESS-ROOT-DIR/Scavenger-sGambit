@@ -882,3 +882,8 @@ tests/round175_crafting_hotbar_shot.gd	shot	60	0	eyes
 tests/test_overnight_round176_1219.gd	pin	180	33	headless pin
 tests/test_overnight_round177_1219.gd	pin	180	37	headless pin
 tests/round177_farm_panel_shot.gd	shot	60	0	eyes
+tests/test_round178_cooking_stations_1219.gd	pin	180	30	headless pin
+tests/round178_cooking_shot.gd	shot	60	0	eyes
+tests/test_round178_held_weapon.gd	pin	180	19	headless pin
+tests/round178_held_shot.gd	shot	60	0	eyes
+tests/test_inventory_round178.gd	pin	180	19	headless pin

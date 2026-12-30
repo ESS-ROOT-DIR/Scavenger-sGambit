@@ -7,7 +7,7 @@ extends SceneTree
 const TalkBubble := preload(
 	"res://addons/talk_bubble/talk_bubble.gd")
 const CookingStations := preload(
-	"res://addons/cooking_stations/cooking_stations.gd")
+	"res://game/cooking_stations_adapter.gd")
 
 func _shot(path: String) -> void:
 	for i in 8:

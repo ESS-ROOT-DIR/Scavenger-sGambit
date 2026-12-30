@@ -5,7 +5,7 @@ extends SceneTree
 ## house, sitting logs and edge torches; recipes
 ## ungated by the forge/furnace.
 const Stations := preload(
-	"res://addons/cooking_stations/cooking_stations.gd")
+	"res://game/cooking_stations_adapter.gd")
 const Foods := preload("res://game/foods.gd")
 const Recipes := preload("res://game/farm_recipes.gd")
 const Layout := preload("res://game/farm_layout.gd")

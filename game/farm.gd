@@ -182,7 +182,7 @@ const RoofTint := preload("res://game/roof_season_tint.gd")
 const Accum := preload("res://game/season_accumulation.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
 const CookingStations := preload(
-	"res://addons/cooking_stations/cooking_stations.gd")
+	"res://game/cooking_stations_adapter.gd")
 const FarmPaths := preload(
 	"res://game/farm_path_routes.gd")
 const FarmStatus := preload("res://game/farm_status.gd")
