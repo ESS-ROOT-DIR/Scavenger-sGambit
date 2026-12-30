@@ -1,7 +1,7 @@
 {
  "catalog_commit": "769568c",
  "catalog_mirror_commit": "b1d69a3",
- "audited": "round173 alignment slice thirteen 2026-12-29",
+ "audited": "round174 alignment slice fourteen 2026-12-29",
  "addons": {
   "ai": {
    "status": "diverged-approved",
@@ -29,9 +29,9 @@
    "vendored_from": ""
   },
   "blink_toolkit": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
+   "status": "identical",
+   "reason": "round174 synced byte-identical from clean b1d69a3; adapter outside synced files: callers pass explicit can_phase bool to dest (mage/Koda true, starfall/Sol false), resolve signature unchanged, footprint 4.0 shipped exact",
+   "vendored_from": "b1d69a3"
   },
   "cc_visuals": {
    "status": "identical",
@@ -44,9 +44,9 @@
    "vendored_from": ""
   },
   "cleanse": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
+   "status": "identical",
+   "reason": "round174 synced byte-identical from clean b1d69a3; adapter outside synced files: main and rival_class_abilities pass CLEANSE_CC_TIMERS (monk kick/melee slow) and CLEANSE_CC_ARRAYS (chakram stacks) to clear_cc, shipped cleanse law exact (leap CC only, ascension/blink CC+DoTs, vanish DoTs only)",
+   "vendored_from": "b1d69a3"
   },
   "combat": {
    "status": "diverged-approved",
@@ -139,9 +139,9 @@
    "vendored_from": "b1d69a3"
   },
   "fishing_pose": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
+   "status": "identical",
+   "reason": "round174 synced byte-identical from clean b1d69a3; catalog defaults are shipped numbers exact (grips 0.38/-0.05, reel -0.05, spin 9, crank 0.055), farm call site unchanged, no adapter tuning",
+   "vendored_from": "b1d69a3"
   },
   "floor_clamp": {
    "status": "identical",

@@ -7,6 +7,13 @@ const BlinkToolkit := preload(
 	"res://addons/blink_toolkit/blink_toolkit.gd")
 const Cleanse := preload(
 	"res://addons/cleanse/cleanse.gd")
+## Cleanse adapter (round174): caller-named CC
+## keys the generic cleanse sheds with stun and
+## the shared slow slots. Monk slows and chakram
+## stacks are this game's CC, named here.
+const CLEANSE_CC_TIMERS := ["monk_kick_slow_left",
+	"monk_melee_slow_left"]
+const CLEANSE_CC_ARRAYS := ["chakram_slow_stacks"]
 const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
 ## Rival class-ability parity toolkit: plans plus
@@ -519,7 +526,8 @@ static func fire(rival: Node3D, arch: String,
 		"leap":
 			# Heroic Leap clears CC, player
 			# parity (round 124). DoTs stay.
-			Cleanse.clear_cc(rival)
+			Cleanse.clear_cc(rival, false,
+				CLEANSE_CC_TIMERS, CLEANSE_CC_ARRAYS)
 			var to_foe: Vector3 = nearest.global_position - at
 			to_foe.y = 0.0
 			var dist := maxf(to_foe.length(), 0.01)
@@ -660,7 +668,8 @@ static func fire(rival: Node3D, arch: String,
 				rival.global_position = \
 					_ground(hooks, dest)
 			# Blink cleanses, player parity (round 123).
-			Cleanse.clear_cc(rival, true)
+			Cleanse.clear_cc(rival, true,
+				CLEANSE_CC_TIMERS, CLEANSE_CC_ARRAYS)
 			# Blink phase: invulnerable 1.5s, player parity.
 			rival.health_node.invulnerable = true
 			rival.set_meta("phase_until",
@@ -721,7 +730,8 @@ static func fire(rival: Node3D, arch: String,
 			# below. Player parity numbers.
 			# Ascension removes CC and all
 			# DoTs, player parity (round 124).
-			Cleanse.clear_cc(rival, true)
+			Cleanse.clear_cc(rival, true,
+				CLEANSE_CC_TIMERS, CLEANSE_CC_ARRAYS)
 			rival.set_meta("ascent_until",
 				GameClock.now() + 5.0)
 			rival.set_meta("ascent_beam_next", 0.0)
@@ -851,7 +861,7 @@ static func fire(rival: Node3D, arch: String,
 				if anchors_hook.is_valid():
 					anchors = anchors_hook.call()
 				var dest2: Vector3 = BlinkToolkit.dest(
-					"starfall", at, away2.normalized(),
+					false, at, away2.normalized(),
 					blink_dist, anchors)
 				dest2.x = clampf(dest2.x, -map_bound, map_bound)
 				dest2.z = clampf(dest2.z, -map_bound, map_bound)

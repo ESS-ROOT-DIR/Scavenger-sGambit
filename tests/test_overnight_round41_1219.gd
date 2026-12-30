@@ -207,9 +207,11 @@ func _init() -> void:
 		and not _has(farm_src, "CaughtWord"))
 	var fish_src := FileAccess.get_file_as_string(
 		"res://addons/fishing_pose/fishing_pose.gd")
+	var fish_pose = load(
+		"res://addons/fishing_pose/fishing_pose.gd").new()
 	check("left hand reels close",
 		_has(fish_src, "grip_left = center")
-		and _has(fish_src, "CRANK_RADIUS := 0.055"))
+		and fish_pose.crank_radius == 0.055)
 	var m = Meta.new()
 	check("brought capacity one", m.brought_meal_capacity() == 1)
 	check("bring meal", m.bring_meal({"kind": "food", "tier": "basic", "rarity": "grey", "affixes": []}))

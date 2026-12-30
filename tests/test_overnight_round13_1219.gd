@@ -44,22 +44,22 @@ func _init() -> void:
 		ClassWeapons.monk_fist_bonus("Sword") == 0.0)
 
 	# Blink: beside lands, crossing cancels, escape out.
-	var beside := BlinkToolkit.dest("starfall",
+	var beside := BlinkToolkit.dest(false,
 		Vector3(5, 0, 0), Vector3(0, 0, -1), 8.0,
 		[Vector2(0, -8)])
 	check("hyperion blink beside structure lands",
 		beside == Vector3(5, 0, -8), beside)
-	var crossing := BlinkToolkit.dest("starfall",
+	var crossing := BlinkToolkit.dest(false,
 		Vector3(0, 0, 6), Vector3(0, 0, -1), 12.0,
 		[Vector2(0, 0)])
 	check("control: hyperion crossing still cancels",
 		crossing == Vector3(0, 0, 6), crossing)
-	var escape := BlinkToolkit.dest("starfall",
+	var escape := BlinkToolkit.dest(false,
 		Vector3.ZERO, Vector3(0, 0, -1), 8.0,
 		[Vector2(0, 0)])
 	check("hyperion blink out of footprint escapes",
 		escape == Vector3(0, 0, -8), escape)
-	var merlin := BlinkToolkit.dest("mage",
+	var merlin := BlinkToolkit.dest(true,
 		Vector3(0, 0, 6), Vector3(0, 0, -1), 12.0,
 		[Vector2(0, 0)])
 	check("control: merlin phases through footprint",

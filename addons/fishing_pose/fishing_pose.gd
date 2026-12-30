@@ -1,28 +1,168 @@
+class_name FishingPoseToolkit
 extends RefCounted
-## Fishing pose (Micheal 2026-12-20 06:34 EST):
-## pole tucked to the right side, right hand on the
-## end of the pole, left hand further up a tad where
-## the reel would be. Pulling in, the LEFT hand
-## reels the reel, close to the reel on the pole
-## (Micheal correction 07:10); right hand holds the
-## butt tucked. Same two-bone IK standard as the
-## hoe (perfect, untouched). Caller passes player,
-## pole tool node, state, clock; grips are pole-local
-## z (butt +z toward hand, tip -z forward).
-const GRIP_RIGHT_Z := 0.38 ## end of pole
-const GRIP_LEFT_Z := -0.05 ## up a tad, at the reel
-const REEL_Z := -0.05
-const REEL_SPIN_SPEED := 9.0 ## rad/s crank
-const CRANK_RADIUS := 0.055 ## close to the reel
+## Fishing pose: pole tucked to the right side,
+## right hand on the end of the pole, left hand
+## further up where the reel sits. Pulling in,
+## the left hand orbits the reel crank close to
+## the reel; right hand holds the butt tucked.
+## Two-bone IK grips; caller passes player, pole
+## tool node, state, holding, delta. Grips are
+## pole-local z (butt +z toward hand, tip -z
+## forward) and caller vars with shipped
+## defaults. ArmL/ArmR with Elbow/Hand children
+## along local -Y; missing joints left as posed.
+## Rest captured once, clear() hands arms back
+## to locomotion. Optional ReelSpin child of
+## the pole spins on the crank.
+## Install: one preload line; delete to uninstall.
+##
+## Junk is inert, never NAN: null players/poles
+## return empty, NAN tuning reads shipped, grips/
+## crank/speed/delta clamp, spin stays wrapped
+## finite, junk yaw values fall back to rotation.
+## Round 143: entry point and caller vars take
+## Variant (typed args script-errored on junk and
+## aborted the caller), bool is not tuning
+## or delta, holding is explicit bool, padded
+## yaw_property hits, junk yaw_property falls back.
+## Round 182: string/container delta, tuning, spin,
+## and yaw values land, wrapped player/pole/state
+## and wrapped yaw_property land; bool is not a
+## number, holding stays explicit bool, junk tuning
+## still reads shipped.
+var grip_right_z: Variant = 0.38 ## end of pole
+var grip_left_z: Variant = -0.05 ## up a tad, at the reel
+var reel_z: Variant = -0.05
+var reel_spin_speed: Variant = 9.0 ## rad/s crank
+var crank_radius: Variant = 0.055 ## close to the reel
 
-var spin := 0.0
+## Caller yaw: read yaw_property off the player when it
+## exists, else fall back to the node rotation.
+var yaw_property: Variant = "facing_yaw"
+
+static func _key_name(k: Variant) -> String:
+	if typeof(k) in [TYPE_STRING, TYPE_STRING_NAME]:
+		return String(k).strip_edges().to_lower()
+	return ""
+
+
+static func _has_key(d: Dictionary, key: String) -> bool:
+	if d.has(key):
+		return true
+	for k in d:
+		if _key_name(k) == key:
+			return true
+	return false
+
+
+## Exact key first, then padded/cased twins: an exact
+## key never loses to its padded twin.
+static func _fetch(d: Dictionary, key: String,
+		fallback: Variant = null) -> Variant:
+	if d.has(key):
+		return d[key]
+	for k in d:
+		if _key_name(k) == key:
+			return d[k]
+	return fallback
+
+
+## String/container numerics land; bool is not a
+## number, junk reads NAN.
+static func _numv(v: Variant) -> float:
+	if typeof(v) == TYPE_BOOL:
+		return NAN
+	if typeof(v) == TYPE_INT:
+		return float(v)
+	if typeof(v) == TYPE_FLOAT:
+		return v
+	if typeof(v) in [TYPE_STRING, TYPE_STRING_NAME]:
+		var s := String(v).strip_edges()
+		if s.is_valid_float():
+			return s.to_float()
+		return NAN
+	if v is PackedFloat64Array \
+			or v is PackedFloat32Array \
+			or v is PackedInt64Array \
+			or v is PackedInt32Array:
+		return _numv(Array(v))
+	if v is Array and v.size() == 1:
+		return _numv(v[0])
+	if v is Dictionary:
+		for key in ["value", "count", "n", "amount",
+				"time", "delta", "frac", "ground",
+				"ground_y", "yaw", "spin", "speed",
+				"radius", "z"]:
+			if _has_key(v, key):
+				return _numv(_fetch(v, key))
+	return NAN
+
+
+## Text lands bare, single-wrapped, or keyed; junk
+## reads empty. Case is the caller's call.
+static func _textv(v: Variant, depth: int = 0) -> String:
+	if depth > 4:
+		return ""
+	if typeof(v) in [TYPE_STRING, TYPE_STRING_NAME]:
+		return String(v).strip_edges()
+	if v is Array and v.size() == 1:
+		return _textv(v[0], depth + 1)
+	if v is Dictionary:
+		for key in ["state", "value", "name",
+				"property", "yaw_property"]:
+			if _has_key(v, key):
+				return _textv(_fetch(v, key),
+					depth + 1)
+		if v.size() == 1:
+			return _textv(v.values()[0], depth + 1)
+	return ""
+
+
+## A node lands bare, single-wrapped, or keyed.
+static func _unwrap(v: Variant, keys: Array,
+		depth: int = 0) -> Variant:
+	if depth > 4:
+		return null
+	if v is Array and v.size() == 1:
+		return _unwrap(v[0], keys, depth + 1)
+	if v is Dictionary:
+		for key in keys:
+			if _has_key(v, key):
+				return _unwrap(_fetch(v, key),
+					keys, depth + 1)
+		if v.size() == 1:
+			return _unwrap(v.values()[0],
+				keys, depth + 1)
+	return v
+
+static func _clean(raw: Variant, fallback: float,
+		lo: float, hi: float) -> float:
+	var value := _numv(raw)
+	if not is_finite(value):
+		return fallback
+	return clampf(value, lo, hi)
+
+
+func _yaw(player: Variant) -> float:
+	player = _unwrap(player,
+		["player", "node", "value"])
+	if not is_instance_valid(player) \
+			or not player is Node3D:
+		return 0.0
+	var prop := _textv(yaw_property)
+	if prop == "":
+		return player.rotation.y
+	var v := _numv(player.get(prop))
+	if is_finite(v):
+		return wrapf(v, -PI, PI)
+	return player.rotation.y
+var spin: Variant = 0.0
 
 var _rest: Dictionary = {}
 var _active := false
 
 ## Capture arm rest once, release on clear: walking
 ## away or ending must hand arms back to locomotion
-## (Micheal 2026-12-20 10:09 EST, weird fishing arms).
 func _capture_rest(player: Node3D) -> void:
 	if _active:
 		return
@@ -60,10 +200,13 @@ func _ik_arm(player: Node3D, arm_name: String,
 	if elbow == null:
 		return
 	var hand := elbow.get_node_or_null("Hand") as Node3D
+	if not target.is_finite() or not pole.is_finite():
+		return
 	var l1 := elbow.position.length()
 	var l2 := hand.position.length() if hand != null \
 		else 0.34
-	if l1 < 0.01 or l2 < 0.01:
+	if not is_finite(l1) or not is_finite(l2) \
+			or l1 < 0.01 or l2 < 0.01:
 		return
 	var shoulder := arm.global_position
 	var to_target := target - shoulder
@@ -108,31 +251,46 @@ func _ik_arm(player: Node3D, arm_name: String,
 		Basis(x_axis, y_axis, z_axis), shoulder)
 	elbow.rotation = Vector3(bend, 0, 0)
 
-## Write one tend frame. ground_y is the plot surface.
-
 ## One fishing frame. reeling+holding: LEFT hand
 ## orbits the reel crank close to the pole reel,
 ## reel node spins, right hand holds butt tucked.
-func apply(player: Node3D, pole: Node3D, state: String,
-		holding: bool, delta: float) -> Dictionary:
-	if pole == null or not pole.is_inside_tree():
+func apply(player: Variant, pole: Variant, state: Variant,
+		holding: Variant, delta: Variant) -> Dictionary:
+	player = _unwrap(player,
+		["player", "node", "value"])
+	pole = _unwrap(pole, ["pole", "tool", "node", "value"])
+	if not is_instance_valid(player) \
+			or not player is Node3D \
+			or not is_instance_valid(pole) \
+			or not pole is Node3D \
+			or not pole.is_inside_tree():
 		return {}
 	_capture_rest(player)
-	var yaw := float(player.get("facing_yaw"))
+	var yaw := _yaw(player)
 	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
 	var side := Vector3(cos(yaw), 0, -sin(yaw))
-	var reeling := state == "reeling" and holding
+	var state_text := _textv(state).to_lower()
+	var reeling: bool = state_text == "reeling" \
+		and typeof(holding) == TYPE_BOOL and holding
+	var spin_raw := _numv(spin)
+	spin = spin_raw if is_finite(spin_raw) else 0.0
 	if reeling:
-		spin += delta * REEL_SPIN_SPEED
+		spin = wrapf(spin + _clean(delta, 0.0, 0.0, 1.0)
+			* _clean(reel_spin_speed, 9.0, -60.0, 60.0),
+			-TAU, TAU)
 	var reel := pole.find_child("ReelSpin", true, false) as Node3D
 	if reel:
 		reel.rotation.x = spin
-	var grip_left := pole.to_global(Vector3(0, 0, GRIP_LEFT_Z))
-	var grip_right := pole.to_global(Vector3(0, 0, GRIP_RIGHT_Z))
+	var grip_left: Vector3 = pole.to_global(Vector3(0, 0,
+		_clean(grip_left_z, -0.05, -10.0, 10.0)))
+	var grip_right: Vector3 = pole.to_global(Vector3(0, 0,
+		_clean(grip_right_z, 0.38, -10.0, 10.0)))
 	if reeling:
-		var center := pole.to_global(Vector3(0.06, -0.12, REEL_Z))
+		var center: Vector3 = pole.to_global(Vector3(0.06, -0.12,
+			_clean(reel_z, -0.05, -10.0, 10.0)))
 		grip_left = center + (side * cos(spin)
-			+ Vector3.UP * sin(spin)) * CRANK_RADIUS
+			+ Vector3.UP * sin(spin)) \
+			* _clean(crank_radius, 0.055, 0.0, 1.0)
 	_ik_arm(player, "ArmL", grip_left,
 		-facing * 0.6 + Vector3.DOWN * 0.5 - side * 0.3)
 	_ik_arm(player, "ArmR", grip_right,

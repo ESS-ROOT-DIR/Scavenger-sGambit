@@ -131,7 +131,10 @@ func _run() -> void:
 	body.set_meta("chakram_slow_stacks", [0.5, 0.5])
 	var brain := FakeBrain.new()
 	body.brain = brain
-	Cleanse.clear_cc(body)
+	Cleanse.clear_cc(body, false,
+		["monk_kick_slow_left",
+			"monk_melee_slow_left"],
+		["chakram_slow_stacks"])
 	check("cleanse stun/monk/chakram cleared",
 		float(body.get_meta("stun_left")) == 0.0
 		and float(body.get_meta(
@@ -147,14 +150,20 @@ func _run() -> void:
 	var brain2 := FakeBrain.new()
 	dead.brain = brain2
 	dead.alive = false
-	Cleanse.clear_cc(dead)
+	Cleanse.clear_cc(dead, false,
+		["monk_kick_slow_left",
+			"monk_melee_slow_left"],
+		["chakram_slow_stacks"])
 	check("cleanse dead brain stays off",
 		not brain2.enabled)
 	var junk_body := FakeBody.new()
 	root.add_child(junk_body)
 	junk_body.brain = "not a brain"
 	junk_body.alive = "yes"
-	Cleanse.clear_cc(junk_body)
+	Cleanse.clear_cc(junk_body, false,
+		["monk_kick_slow_left",
+			"monk_melee_slow_left"],
+		["chakram_slow_stacks"])
 	check("cleanse junk brain/alive inert",
 		float(junk_body.get_meta("stun_left")) == 0.0)
 	Cleanse.clear_cc(null)

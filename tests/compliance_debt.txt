@@ -83,4 +83,10 @@
 # adapters outside synced files, checker measured
 # debt 20 to 17. Ratchet lowered to the measured
 # 17, may only fall from here.
-17
+# Round174 alignment slice fourteen: duplicate
+# cleanse, fishing_pose, blink_toolkit synced
+# byte-identical, named adapters outside synced
+# files, checker measured debt 17 to 14.
+# Ratchet lowered to the measured 14, may
+# only fall from here.
+14

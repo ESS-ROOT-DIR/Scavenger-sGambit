@@ -21,7 +21,7 @@ func _init() -> void:
 		if not line.strip_edges().begins_with("#"):
 			main += line + "\n"
 	check("code blink toolkit wired in main",
-		main.contains("BlinkToolkit.dest(_class_id,"))
+		main.contains("_class_id != \"starfall\""))
 	# Phase is blink_phase invulnerable 1.5s+ (no floating
 	# word). _process must not overwrite it every frame.
 	check("code mage PHASE invulnerable",
@@ -30,22 +30,22 @@ func _init() -> void:
 		and main.contains("< _phase_until"),
 		"blink_phase set but _process overwrites invulnerable")
 	var anchors := [Vector2(0, -8)]
-	var merlin := BlinkToolkit.dest("mage", Vector3.ZERO,
+	var merlin := BlinkToolkit.dest(true, Vector3.ZERO,
 		Vector3(0, 0, -1), 7.56, anchors)
 	check("merlin blink through building dest succeeds",
 		merlin.z < -7.0, merlin)
-	var hyper := BlinkToolkit.dest("starfall", Vector3.ZERO,
+	var hyper := BlinkToolkit.dest(false, Vector3.ZERO,
 		Vector3(0, 0, -1), 8.0, anchors)
 	check("hyperion dest inside footprint stays",
 		hyper == Vector3.ZERO, hyper)
-	var crossing := BlinkToolkit.dest("starfall",
+	var crossing := BlinkToolkit.dest(false,
 		Vector3(0, 0, 6), Vector3(0, 0, -1), 12.0,
 		[Vector2(0, 0)])
 	check("hyperion crossing footprint cancels",
 		crossing == Vector3(0, 0, 6), crossing)
 	# Positive control: beside the hut (5m off anchor,
 	# outside 4m footprint) lands. Old 8m rule refused.
-	var beside := BlinkToolkit.dest("starfall",
+	var beside := BlinkToolkit.dest(false,
 		Vector3(5, 0, 0), Vector3(0, 0, -1), 8.0,
 		[Vector2(0, -8)])
 	check("control: hyperion beside structure lands",

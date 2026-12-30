@@ -40,6 +40,13 @@ const RivalClassAbilities := preload(
 	"res://addons/rival_class_abilities/rival_class_abilities.gd")
 const Cleanse := preload(
 	"res://addons/cleanse/cleanse.gd")
+## Cleanse adapter (round174): caller-named CC
+## keys the generic cleanse sheds with stun and
+## the shared slow slots. Monk slows and chakram
+## stacks are this game's CC, named here.
+const CLEANSE_CC_TIMERS := ["monk_kick_slow_left",
+	"monk_melee_slow_left"]
+const CLEANSE_CC_ARRAYS := ["chakram_slow_stacks"]
 const Companions := preload(
 	"res://addons/companions/companions.gd")
 const PlayerAutosToolkit := preload(
@@ -1547,7 +1554,8 @@ func _on_jump() -> void:
 			# 2026-12-22, stun press 2026-12-23):
 			# stun/root/slow shed on launch,
 			# DoTs keep ticking.
-			Cleanse.clear_cc(_player)
+			Cleanse.clear_cc(_player, false,
+				CLEANSE_CC_TIMERS, CLEANSE_CC_ARRAYS)
 			_player.press_heroic_leap()
 		elif _class_id == "monk":
 			_monk_uppercut()
@@ -1573,7 +1581,8 @@ func _vesta_ascent() -> void:
 	_player.start_luigi_float()
 	# Ascension removes CC and all DoTs
 	# (Micheal 2026-12-22): full cleanse.
-	Cleanse.clear_cc(_player, true)
+	Cleanse.clear_cc(_player, true,
+		CLEANSE_CC_TIMERS, CLEANSE_CC_ARRAYS)
 	_player_health.invulnerable = true
 	_player.velocity.y = 4.0
 	_pose("princess_float", VESTA_ASCENT_TIME + 2.0)
@@ -2045,7 +2054,8 @@ func _class_dash_tech() -> void:
 		# Footprint truth lives in the blink toolkit:
 		# Hyperion cannot cross a structure, landing
 		# beside one is fine, Merlin phases through.
-		var dest: Vector3 = BlinkToolkit.dest(_class_id,
+		var dest: Vector3 = BlinkToolkit.dest(
+			_class_id != "starfall",
 			from, dir, blink_distance, _structure_anchors)
 		# Merlin phases through, never lands inside a
 		# structure (round eighty); Hyperion dest is
@@ -2063,7 +2073,8 @@ func _class_dash_tech() -> void:
 		if _class_id == "mage":
 			# Blink cleanses (Micheal 2026-12-22):
 			# CC and bleed/poison shed on arrival.
-			Cleanse.clear_cc(_player, true)
+			Cleanse.clear_cc(_player, true,
+				CLEANSE_CC_TIMERS, CLEANSE_CC_ARRAYS)
 			_phase_until = GameClock.now() \
 				+ 1.5 + _effect("blink_phase")
 			_player_health.invulnerable = true

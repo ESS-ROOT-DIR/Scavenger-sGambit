@@ -183,9 +183,10 @@ func _init() -> void:
 		and _has(farm_src2, '"REEL"')
 		and _has(farm_src2, '"DRAG"'))
 	var Pose = load("res://addons/fishing_pose/fishing_pose.gd")
-	check("fishing pose addon", Pose != null
-		and Pose.GRIP_RIGHT_Z > Pose.GRIP_LEFT_Z
-		and Pose.REEL_SPIN_SPEED > 0.0)
+	var pose_inst = Pose.new() if Pose != null else null
+	check("fishing pose addon", pose_inst != null
+		and pose_inst.grip_right_z > pose_inst.grip_left_z
+		and pose_inst.reel_spin_speed > 0.0)
 	check("reel spin wired", _has(farm_src2, "ReelSpin")
 		and _has(farm_src2, "fishing_pose"))
 	# Every cast eats bait (Micheal 06:35).

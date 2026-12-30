@@ -874,3 +874,5 @@ tests/round171_anim_shot.gd	shot	60	0	eyes
 tests/test_overnight_round172_1219.gd	pin	180	32	headless pin
 tests/test_overnight_round173_1219.gd	pin	180	29	headless pin
 tests/round173_edge_smoke_shot.gd	shot	60	0	eyes
+tests/test_overnight_round174_1219.gd	pin	180	30	headless pin
+tests/round174_fishing_pose_shot.gd	shot	60	0	eyes
